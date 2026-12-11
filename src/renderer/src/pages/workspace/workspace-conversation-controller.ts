@@ -1,8 +1,9 @@
 import { i18next } from '@/i18n'
 import { useProjectStore } from '@/stores/project-store'
 import {
-  mergeWorkflowInstructions,
-  takePendingWorkflowContext
+  bindPendingWorkflowContext,
+  claimPendingWorkflowContext,
+  mergeWorkflowInstructions
 } from '@/pages/home/research-workflow-context'
 import { describeProtectedExecutionFailure } from '@/lib/protected-execution-error'
 import { requestPrereleaseModelCallNotice } from '@/lib/prerelease-model-call-notice'
@@ -576,8 +577,37 @@ const useWorkspaceConversationController = (
         if (sessionId && optimisticMessage) {
           setOptimisticMessages((current) => ({ ...current, [sessionId]: optimisticMessage }))
         }
-        void runtime
-          .sendMessage({
+        const projectId = activeSession?.projectId ?? current.projectId
+        const sentText = docToText(snapshot.doc)
+        const workflowFollowUp = claimPendingWorkflowContext(projectId, snapshot.draftKey, sentText)
+        const persistFollowUp = async (): Promise<void> => {
+          if (!workflowFollowUp || !projectId) return
+          const followUp = workflowFollowUp
+          const project = useProjectStore
+            .getState()
+            .projects.find((candidate) => candidate.id === projectId)
+          if (!project) return
+          try {
+            await useProjectStore.getState().updateProject({
+              id: project.id,
+              agentContext: mergeWorkflowInstructions(
+                project.agentContext ?? '',
+                followUp.addition
+              ),
+              expectedUpdatedAt: project.updatedAt
+            })
+          } catch (error) {
+            bindPendingWorkflowContext({
+              projectId,
+              draftKey: snapshot.draftKey,
+              prompt: followUp.prompt,
+              addition: followUp.addition
+            })
+            throw error
+          }
+        }
+        const sendFollowUp = (): ReturnType<WorkspaceConversationRuntime['sendMessage']> =>
+          runtime.sendMessage({
             sessionId,
             onMessageAppended: (message) => {
               clearOptimisticMessage()
@@ -625,7 +655,7 @@ const useWorkspaceConversationController = (
             ...(branchInNewSession && activeSession
               ? { branchSourceSessionId: activeSession.id }
               : {}),
-            text: docToText(snapshot.doc),
+            text: sentText,
             attachments: snapshot.attachments,
             annotations: snapshot.annotations,
             discussionFocus: snapshot.discussionFocus,
@@ -660,6 +690,10 @@ const useWorkspaceConversationController = (
                 }
               : {})
           })
+        const started = workflowFollowUp
+          ? persistFollowUp().then(sendFollowUp)
+          : Promise.resolve(sendFollowUp())
+        void started
           .catch((error: unknown) => {
             composer.actions.setError(errorMessage(error))
             return undefined
@@ -671,28 +705,6 @@ const useWorkspaceConversationController = (
             }
             if (snapshot.annotations.length > 0) {
               composer.lifecycle.clearDraft(snapshot.draftKey, snapshot.version)
-            }
-            const workflowAddition = takePendingWorkflowContext(
-              activeSession?.projectId ?? current.projectId
-            )
-            if (workflowAddition) {
-              const projectId = activeSession?.projectId ?? current.projectId
-              const project = useProjectStore
-                .getState()
-                .projects.find((candidate) => candidate.id === projectId)
-              if (project) {
-                void useProjectStore
-                  .getState()
-                  .updateProject({
-                    id: project.id,
-                    agentContext: mergeWorkflowInstructions(
-                      project.agentContext ?? '',
-                      workflowAddition
-                    ),
-                    expectedUpdatedAt: project.updatedAt
-                  })
-                  .catch(() => undefined)
-              }
             }
             current.resetNewConversationSettings()
             session.actions.resetNewConversationSpecialist()

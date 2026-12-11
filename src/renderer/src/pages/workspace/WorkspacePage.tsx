@@ -99,6 +99,10 @@ import { JobDetailModal } from '@/components/JobDetailModal'
 import { useProjectFormDialog } from '@/hooks/useProjectFormDialog'
 import { startWslSetupConversation } from '@/lib/wsl-support-handoff'
 import { ProjectFormDialog } from '../home/ProjectFormDialog'
+import {
+  bindPendingWorkflowContext,
+  clearPendingWorkflowContext
+} from '../home/research-workflow-context'
 import { getVisiblePermissionRequests } from './session-permissions'
 import { WorkspaceSidebarContainer } from './WorkspaceSidebarContainer'
 import { WorkspacePanelLayout } from './workspace-panel-layout'
@@ -851,6 +855,14 @@ const WorkspacePage = ({
       return
     }
 
+    if (pendingResearchPromptPrefill.contextAddition) {
+      bindPendingWorkflowContext({
+        projectId: pendingResearchPromptPrefill.projectId,
+        draftKey: newConversationDraftKey,
+        prompt: pendingResearchPromptPrefill.prompt,
+        addition: pendingResearchPromptPrefill.contextAddition
+      })
+    }
     changeComposerDraftDoc({
       nodes: [{ type: 'text', text: pendingResearchPromptPrefill.prompt }]
     })
@@ -864,6 +876,12 @@ const WorkspacePage = ({
     newConversationDraftKey,
     pendingResearchPromptPrefill
   ])
+  const followedDraftKeyRef = useRef(currentDraftKey)
+  useEffect(() => {
+    if (followedDraftKeyRef.current === currentDraftKey) return
+    clearPendingWorkflowContext(followedDraftKeyRef.current)
+    followedDraftKeyRef.current = currentDraftKey
+  }, [currentDraftKey])
   const canEditMessage = conversation.availability.revise
   useWorkspaceBranchSwitchGuard(
     activeSession?.id,

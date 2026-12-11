@@ -54,7 +54,7 @@
     <term name="loc-cit">同頁</term> <!-- like ibid., the abbreviated form is the regular form  -->
     <term name="no date">日付なし</term>
     <term name="no-place">所在不詳</term>
-    <term name="no-publisher">作者不詳</term> <!-- sine nomine -->
+    <term name="no-publisher">出版者不詳</term> <!-- publisher unknown; sine nomine is not an unknown author -->
     <term name="on">において</term>
     <term name="online">オンライン</term>
     <term name="op-cit">同前</term> <!-- like ibid., the abbreviated form is the regular form  -->
@@ -71,7 +71,7 @@
       <single>参照</single>
       <multiple>参照</multiple>
     </term>
-    <term name="retrieved">回収</term>
+    <term name="retrieved">閲覧</term>
     <term name="review-of">review of</term>
     <term name="scale">位</term>
     <term name="special-issue">特別号</term>
@@ -87,7 +87,7 @@
     <term name="circa" form="short">およそ</term>
     <term name="no date" form="short">日付なし</term>
     <term name="no-place" form="short">所在不詳</term>
-    <term name="no-publisher" form="short">作者不詳</term>
+    <term name="no-publisher" form="short">出版者不詳</term>
     <term name="reference" form="short">
       <single>参照</single>
       <multiple>参照</multiple>
@@ -168,8 +168,8 @@
     <!-- SHORT VERB ITEM TYPE FORMS -->
 
     <!-- HISTORICAL ERA TERMS -->
-    <term name="ad">紀元前</term>
-    <term name="bc">紀元後</term>
+    <term name="ad">紀元後</term>
+    <term name="bc">紀元前</term>
     <term name="bce">通用紀元前</term>
     <term name="ce">通用紀元</term>
 

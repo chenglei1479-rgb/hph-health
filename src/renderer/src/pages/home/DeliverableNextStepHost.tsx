@@ -13,7 +13,6 @@ import { offersAggregateStatisticsExport } from './aggregate-export-offer'
 import { PackNextStepCard } from './PackNextStepCard'
 import { recordPackDelivery } from './pack-delivery-ledger'
 import { StatisticianReviewExportDialog } from './StatisticianReviewExportDialog'
-import { stagePendingWorkflowContext } from './research-workflow-context'
 import { buildResearchFollowUpPrompt, followUpContextAddition } from './research-follow-up'
 
 type DeliverableSession = {
@@ -95,8 +94,7 @@ export const DeliverableNextStepHost = ({
               nextStep.id,
               projectName?.trim() || t('Research theme')
             )
-            if (!startResearchConversation(projectId, prompt)) return
-            stagePendingWorkflowContext(projectId, followUpContextAddition(t, nextStep.id))
+            startResearchConversation(projectId, prompt, followUpContextAddition(t, nextStep.id))
           }}
         />
       ) : null}

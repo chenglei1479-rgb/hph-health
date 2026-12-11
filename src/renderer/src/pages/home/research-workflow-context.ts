@@ -6,21 +6,48 @@ const MODE_LINE =
 
 type PendingWorkflowContext = {
   projectId: string
+  draftKey: string
+  prompt: string
   addition: string
 }
 
 let pendingWorkflowContext: PendingWorkflowContext | undefined
 
-export const stagePendingWorkflowContext = (projectId: string, addition: string): void => {
-  const text = addition.trim()
-  pendingWorkflowContext = text ? { projectId, addition: text } : undefined
+const FOLLOW_UP_PREFIX_LENGTH = 48
+
+export const bindPendingWorkflowContext = (next: PendingWorkflowContext): void => {
+  const addition = next.addition.trim()
+  const prompt = next.prompt.trim()
+  pendingWorkflowContext =
+    addition && prompt
+      ? { projectId: next.projectId, draftKey: next.draftKey, prompt, addition }
+      : undefined
 }
 
-export const takePendingWorkflowContext = (projectId: string | undefined): string | undefined => {
-  if (!pendingWorkflowContext || pendingWorkflowContext.projectId !== projectId) return undefined
-  const addition = pendingWorkflowContext.addition
+export const clearPendingWorkflowContext = (draftKey?: string): void => {
+  if (!pendingWorkflowContext) return
+  if (draftKey === undefined || pendingWorkflowContext.draftKey === draftKey) {
+    pendingWorkflowContext = undefined
+  }
+}
+
+// Claims the staged instructions only for the draft that received the follow-up,
+// and only while the outgoing text is still that prefill. Any other send drops it.
+export const claimPendingWorkflowContext = (
+  projectId: string | undefined,
+  draftKey: string,
+  sentText: string
+): { addition: string; prompt: string } | undefined => {
+  const staged = pendingWorkflowContext
+  if (!staged) return undefined
   pendingWorkflowContext = undefined
-  return addition
+  const prefix = staged.prompt.slice(0, FOLLOW_UP_PREFIX_LENGTH)
+  const stillTheFollowUp =
+    staged.projectId === projectId &&
+    staged.draftKey === draftKey &&
+    prefix.length > 0 &&
+    sentText.includes(prefix)
+  return stillTheFollowUp ? { addition: staged.addition, prompt: staged.prompt } : undefined
 }
 
 // Drops earlier mode lines so the addition's line is the one the detector reads last.

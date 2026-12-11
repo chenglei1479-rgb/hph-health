@@ -1,16 +1,19 @@
-import { expect, it } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 
 import { WORKFLOW_MODE_ANALYSIS_LINE } from '../../../../shared/deliverable-next-step'
 import {
-  mergeWorkflowInstructions,
-  stagePendingWorkflowContext,
-  takePendingWorkflowContext
+  bindPendingWorkflowContext,
+  claimPendingWorkflowContext,
+  clearPendingWorkflowContext,
+  mergeWorkflowInstructions
 } from './research-workflow-context'
 import {
   followUpContextAddition,
   visibleResearchPrompt,
   workflowAgentContextPrefix
 } from './research-workflow-prompt'
+
+afterEach(() => clearPendingWorkflowContext())
 
 const t = (key: string, options?: Record<string, string>): string => {
   if (!options) return key
@@ -49,9 +52,47 @@ it('moves the latest mode line to the end when a follow-up is merged', () => {
   expect(merged).toContain('Load the research-deliverables skill')
 })
 
-it('takes a staged follow-up only for the project that staged it', () => {
-  stagePendingWorkflowContext('project-1', 'Package mode: writing-pack')
-  expect(takePendingWorkflowContext('project-2')).toBeUndefined()
-  expect(takePendingWorkflowContext('project-1')).toBe('Package mode: writing-pack')
-  expect(takePendingWorkflowContext('project-1')).toBeUndefined()
+it('claims a follow-up only for its draft while the prefill is still being sent', () => {
+  const prompt = 'Start a reviewable medical research workflow'
+  bindPendingWorkflowContext({
+    projectId: 'project-1',
+    draftKey: 'new:project-1',
+    prompt,
+    addition: 'Package mode: writing-pack'
+  })
+  expect(claimPendingWorkflowContext('project-2', 'new:project-2', prompt)).toBeUndefined()
+  expect(claimPendingWorkflowContext('project-1', 'new:project-1', prompt)).toBeUndefined()
+})
+
+it('drops a follow-up when the draft text was replaced', () => {
+  bindPendingWorkflowContext({
+    projectId: 'project-1',
+    draftKey: 'new:project-1',
+    prompt: 'Start a reviewable medical research workflow for the cohort',
+    addition: 'Package mode: writing-pack'
+  })
+  expect(
+    claimPendingWorkflowContext('project-1', 'new:project-1', 'Look at something else entirely')
+  ).toBeUndefined()
+  expect(
+    claimPendingWorkflowContext(
+      'project-1',
+      'new:project-1',
+      'Start a reviewable medical research workflow for the cohort, and also check age'
+    )
+  ).toBeUndefined()
+})
+
+it('returns the staged instructions for the matching follow-up draft', () => {
+  const prompt = 'Start a reviewable medical research workflow for the cohort'
+  bindPendingWorkflowContext({
+    projectId: 'project-1',
+    draftKey: 'new:project-1',
+    prompt,
+    addition: 'Package mode: writing-pack'
+  })
+  expect(claimPendingWorkflowContext('project-1', 'new:project-1', `${prompt}, please`)).toEqual({
+    addition: 'Package mode: writing-pack',
+    prompt
+  })
 })
