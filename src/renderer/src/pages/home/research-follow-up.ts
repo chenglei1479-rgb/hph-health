@@ -1,4 +1,3 @@
-import type { MedicalResearchWorkflow } from './MedicalResearchLaunchpad'
 import { followUpContextAddition, visibleResearchPrompt } from './research-workflow-prompt'
 
 type Translate = (key: string, options?: Record<string, string>) => string
@@ -9,6 +8,6 @@ export const buildResearchFollowUpPrompt = (
   t: Translate,
   workflow: 'analysis' | 'writing-pack',
   theme: string
-): string => visibleResearchPrompt(t, workflow as MedicalResearchWorkflow, theme)
+): string => visibleResearchPrompt(t, workflow, theme)
 
 export { followUpContextAddition }

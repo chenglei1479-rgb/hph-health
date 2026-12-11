@@ -1,11 +1,22 @@
 import { WORKFLOW_MODE_ANALYSIS_LINE } from '../../../../shared/deliverable-next-step'
-import type { MedicalResearchWorkflow } from './MedicalResearchLaunchpad'
 import {
   consultationPackExportPrompt,
   guardDeliverableOutboundText,
   isDeliverablePackage,
   mentorPackAgentInstruction
 } from './deliverable-packages'
+
+// Same set as MedicalResearchLaunchpad. Kept here so prompt assembly does not import the page.
+type MedicalResearchWorkflow =
+  | 'mentor-pack'
+  | 'consultation-pack'
+  | 'writing-pack'
+  | 'novelty'
+  | 'evidence'
+  | 'protocol'
+  | 'analysis'
+  | 'manuscript'
+  | 'academic-english'
 
 type Translate = (key: string, options?: Record<string, string>) => string
 
