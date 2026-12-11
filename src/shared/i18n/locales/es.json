@@ -7949,7 +7949,7 @@
     "AI service is not configured. Register an API key in Settings > Model.": "AI service is not configured. Register an API key in Settings > Model.",
     "Open Settings > Model": "Open Settings > Model",
     "Demo mode": "Demo mode",
-    "Literature search and fictional samples are available. An API key is required to analyze real data.": "Literature search and fictional samples are available. An API key is required to analyze real data.",
+    "Fictional samples and your library work without an API key. Online literature search and data analysis need an API key.": "Las muestras ficticias y su biblioteca funcionan sin una clave API. La búsqueda bibliográfica en línea y el análisis de datos requieren una clave API.",
     "Register an API key": "Register an API key",
     "Requests are sent to the AI provider whose API key you register.": "Requests are sent to the AI provider whose API key you register.",
     "Setup": "Setup",

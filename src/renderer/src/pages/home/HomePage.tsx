@@ -58,17 +58,10 @@ import { UpdateCapsule } from '@/components/UpdateCapsule'
 import { homeCardClassName, homeMutedClassName, homeTitleClassName } from './home-layout'
 import { MedicalResearchLaunchpad, type MedicalResearchWorkflow } from './MedicalResearchLaunchpad'
 import { EthicsWritingNotice } from '@/pages/writing-safeguards/EthicsWritingNotice'
-import {
-  consultationPackExportPrompt,
-  deliverableCardCopy,
-  guardDeliverableOutboundText,
-  isDeliverablePackage,
-  mentorPackAgentInstruction,
-  workflowRemindsEthicsApproval
-} from './deliverable-packages'
+import { deliverableCardCopy, workflowRemindsEthicsApproval } from './deliverable-packages'
 import { sessionWaitReasonLabelKeys } from '@/lib/session-wait-reason-labels'
 import { APP } from '../../../../shared/app-config'
-import { WORKFLOW_MODE_ANALYSIS_LINE } from '../../../../shared/deliverable-next-step'
+import { visibleResearchPrompt, workflowAgentContextPrefix } from './research-workflow-prompt'
 import { earliestCurrentDelegatedAttemptStartedAt } from '../../../../shared/delegated-work-projection'
 import { PROJECT_NAME_MAX_LENGTH, type Project } from '../../../../shared/projects'
 import type { EnvironmentCheckItem, EnvironmentCheckResult } from '../../../../shared/settings'
@@ -257,42 +250,7 @@ const HomePage = ({
           openProject(project.id, 'user')
           return
         }
-        const workflowNames: Record<MedicalResearchWorkflow, string> = {
-          'mentor-pack': t('Mentor discussion pack'),
-          'consultation-pack': t('Data audit and statistical consultation pack'),
-          'writing-pack': t('Conference abstract or English draft'),
-          novelty: t('Research novelty check'),
-          evidence: t('Literature review'),
-          protocol: t('Study planning'),
-          analysis: t('Data analysis'),
-          manuscript: t('Manuscript writing'),
-          'academic-english': t('Academic English writing')
-        }
-        const corePrompt = t(
-          'Start a reviewable medical research workflow for “{{theme}}”, beginning with {{startingPoint}}. Show the first stage as an editable draft, identify the evidence or data needed, and ask the researcher to confirm or revise it before proceeding. Respond in the app’s selected language.',
-          { theme: selection.theme, startingPoint: workflowNames[selection.workflow] }
-        )
-        const analysisPrompt =
-          selection.workflow === 'analysis'
-            ? `\n\n${t('For data analysis, ask the researcher to attach a CSV of fictional data. During the beta, use fictional data only; de-identified real data is allowed only in an institution-approved pilot. Preserve the original and stop if direct identifiers or likely patient identifiers are found; do not reproduce them. First provide a reviewable data profile: row and column counts, schema, variable names and types, units, coding, duplicates, ranges, missingness by variable, and appropriate descriptive statistics. Explain limitations and any data-quality decisions. Recommend a statistical plan based on the design, outcomes, distributions, sample size, and missingness; state assumptions, alternatives, effect measures, and missing-data handling. Propose Table 1 and figure specifications. Then stop and wait for explicit researcher approval of the plan. Only after approval run Python or R. Provide the exact reproducible code, software and package versions, input-file checksum, parameters, and generated tables and figures. Report only computed results with effect sizes and uncertainty, then draft Methods and Results from those outputs and request researcher review. If the environment cannot execute an analysis or generate an artifact, say so and provide the code as a draft instead of claiming completion.')}\n${WORKFLOW_MODE_ANALYSIS_LINE}`
-            : ''
-        const noveltyPrompt =
-          selection.workflow === 'novelty'
-            ? `\n\n${t('For a novelty check, draft Japanese and English search terms and exact queries for PubMed, Crossref, OpenAlex, and ClinicalTrials.gov. Ask the researcher to approve the search plan first. Search only available sources and record each source, query, date, result count, and limit. If a connector is unavailable, mark it as not searched. Provide the official jRCT search page (https://jrct.mhlw.go.jp/search?language=en) for manual checking; do not scrape it or claim it was searched automatically. After searching, deduplicate prior studies and map established or conflicting evidence, underrepresented populations or outcomes, method gaps, ongoing trials, and possible novelty opportunities. Link every finding to its source. Label novelty as tentative, explain coverage limits, and never infer that no prior work exists from zero results. Ask the researcher to validate the Research Gap Map and novelty claim.')}`
-            : ''
-        const academicEnglishPrompt =
-          selection.workflow === 'academic-english'
-            ? `\n\n${t('For Japanese-to-English biomedical writing, infer Methods, Results, or Discussion only from supplied context; ask if it is ambiguous. Preserve facts, study details, numbers, citations, uncertainty, and causal strength. Write idiomatic, section-appropriate academic English and explain key choices in the selected app language; show aligned Japanese and English when useful. Follow journal style only after checking current author instructions; otherwise label it general biomedical style. Never invent methods, results, claims, or references. Flag missing context and request researcher approval before finalizing.')}`
-            : ''
-        const mentorBoundary =
-          selection.workflow === 'mentor-pack' ? `\n${mentorPackAgentInstruction(t)}` : ''
-        const deliverablePrompt = isDeliverablePackage(selection.workflow)
-          ? guardDeliverableOutboundText(
-              `\n\n${t('Load the research-deliverables skill for {{researchPackage}}. Confirm required inputs and the output checklist before starting. Mark missing evidence and unexecuted analyses explicitly.', { researchPackage: workflowNames[selection.workflow] })}\nPackage mode: ${selection.workflow}${mentorBoundary}${selection.workflow === 'consultation-pack' ? `\n${consultationPackExportPrompt(t)}` : ''}`,
-              project.id
-            )
-          : ''
-        const prompt = `${corePrompt}${noveltyPrompt}${analysisPrompt}${academicEnglishPrompt}${deliverablePrompt}`
+        const prompt = visibleResearchPrompt(t, selection.workflow, selection.theme)
         if (!startResearchConversation(project.id, prompt)) openProject(project.id, 'user')
         return
       }
@@ -662,16 +620,14 @@ const HomePage = ({
     openCreateDialog({
       name: theme.slice(0, PROJECT_NAME_MAX_LENGTH),
       description: templates[workflow].description,
-      agentContext:
-        (workflow === 'analysis' ? `${WORKFLOW_MODE_ANALYSIS_LINE}\n` : '') +
-        (isDeliverablePackage(workflow)
-          ? `${guardDeliverableOutboundText(
-              `${t('Load the research-deliverables skill for {{researchPackage}}. Confirm required inputs and the output checklist before starting. Mark missing evidence and unexecuted analyses explicitly.', { researchPackage: templates[workflow].name })}\nPackage mode: ${workflow}${workflow === 'mentor-pack' ? `\n${mentorPackAgentInstruction(t)}` : ''}${workflow === 'consultation-pack' ? `\n${consultationPackExportPrompt(t)}` : ''}`
-            )}\n\n`
-          : '') +
+      agentContext: [
+        workflowAgentContextPrefix(t, workflow),
         t(
           'Support academic medical research without diagnosing, recommending treatment, or replacing a clinician. Work one stage at a time and wait for the researcher’s explicit confirmation before advancing or taking external action; silence is not approval. For every material conclusion, show a traceable evidence record with verified PMID, DOI when available, journal, year, supporting excerpt or result, and a clickable source link. Distinguish evidence from interpretation and label unverified details. Preserve Answer → Evidence → Data → Code → Result by recording source evidence, anonymized input files and variables, cohort filters, exclusions, analysis code and version, methods, parameters, and actual outputs. Require confirmation of PICO before search planning, search strategy before retrieval, included studies before synthesis, study design and statistical plan before analysis, and the final manuscript before completion. Never invent citations, identifiers, data, statistics, results, approvals, or registrations. Do not reproduce identifiable patient information; preserve raw data and ask before modifying files. Treat all plans, analyses, and manuscripts as drafts for qualified human review. For Japan-related research, flag ethics review and study registration for confirmation against current institutional and official guidance.'
         )
+      ]
+        .filter((part) => part.length > 0)
+        .join('\n\n')
     })
   }
 
@@ -934,7 +890,7 @@ const HomePage = ({
               </span>
               <p className="min-w-0 flex-1 text-text-100">
                 {t(
-                  'Literature search and fictional samples are available. An API key is required to analyze real data.'
+                  'Fictional samples and your library work without an API key. Online literature search and data analysis need an API key.'
                 )}
               </p>
               <Button type="button" variant="outline" onClick={() => openSettingsToPanel('model')}>

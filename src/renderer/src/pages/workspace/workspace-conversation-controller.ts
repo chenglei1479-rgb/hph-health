@@ -1,4 +1,9 @@
 import { i18next } from '@/i18n'
+import { useProjectStore } from '@/stores/project-store'
+import {
+  mergeWorkflowInstructions,
+  takePendingWorkflowContext
+} from '@/pages/home/research-workflow-context'
 import { describeProtectedExecutionFailure } from '@/lib/protected-execution-error'
 import { requestPrereleaseModelCallNotice } from '@/lib/prerelease-model-call-notice'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -666,6 +671,28 @@ const useWorkspaceConversationController = (
             }
             if (snapshot.annotations.length > 0) {
               composer.lifecycle.clearDraft(snapshot.draftKey, snapshot.version)
+            }
+            const workflowAddition = takePendingWorkflowContext(
+              activeSession?.projectId ?? current.projectId
+            )
+            if (workflowAddition) {
+              const projectId = activeSession?.projectId ?? current.projectId
+              const project = useProjectStore
+                .getState()
+                .projects.find((candidate) => candidate.id === projectId)
+              if (project) {
+                void useProjectStore
+                  .getState()
+                  .updateProject({
+                    id: project.id,
+                    agentContext: mergeWorkflowInstructions(
+                      project.agentContext ?? '',
+                      workflowAddition
+                    ),
+                    expectedUpdatedAt: project.updatedAt
+                  })
+                  .catch(() => undefined)
+              }
             }
             current.resetNewConversationSettings()
             session.actions.resetNewConversationSpecialist()

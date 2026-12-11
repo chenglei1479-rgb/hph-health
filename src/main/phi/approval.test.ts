@@ -7,9 +7,14 @@ import { describe, expect, it, vi } from 'vitest'
 import { AcpProviderPromptExecutor } from '../acp/provider-prompt-executor'
 import type { ProviderPromptExecutionInput } from '../acp/provider-prompt-executor'
 import { PHI_BLOCK_CODE } from '../../shared/phi-block'
-import { englishNativeTranslator } from '../locale/main-process-messages'
+import { englishNativeTranslator, translateNativeMessage } from '../locale/main-process-messages'
 import { fetchProviderRequest } from '../settings/provider-fetch'
-import { buildApprovalInstaller, createMachineApprovalLog, parseApprovalDecision } from './approval'
+import {
+  approvalLabels,
+  buildApprovalInstaller,
+  createMachineApprovalLog,
+  parseApprovalDecision
+} from './approval'
 import { ensureMachineApprovalDeclaration } from './approval-window'
 import {
   PhiGateError,
@@ -51,6 +56,15 @@ function promptInput(content: string): {
 }
 
 describe('hospital machine approval', () => {
+  it('uses the Japanese catalog when the desktop locale is Japanese', () => {
+    const labels = approvalLabels((key, options) => translateNativeMessage('ja', key, options))
+    expect(labels.title).toBe('この端末は病院に承認されていますか？')
+    expect(labels.decline).toBe('未承認')
+    expect(labels.approve).toBe('この端末は承認されています')
+    expect(labels.number).toBe('承認番号')
+    expect(labels.explanation).toContain('未承認')
+  })
+
   it('defaults to not approved and appends the approval number without rewriting earlier lines', () => {
     const path = logPath()
     const log = createMachineApprovalLog(path, clock)

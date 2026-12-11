@@ -10,6 +10,7 @@
     "packages/literature-citations/resources/harvard-cite-them-right.csl",
     "packages/literature-citations/resources/ieee.csl",
     "packages/literature-citations/resources/locales-en-US.xml",
+    "packages/literature-citations/resources/locales-ja-JP.xml",
     "packages/literature-citations/resources/locales-zh-CN.xml",
     "packages/literature-citations/resources/mla.csl",
     "packages/literature-citations/resources/nature.csl",

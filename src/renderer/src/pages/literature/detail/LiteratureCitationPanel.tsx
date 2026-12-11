@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import type {
+  LiteratureCitationLocale,
   LiteratureCitationStyle,
   LiteratureCitationStyleView
 } from '@aipoch/literature-citations/contracts'
@@ -22,7 +23,7 @@ type CitationCopyKind = 'bibtex' | 'inText' | 'reference' | 'ris'
 type LiteratureCitationPanelProps = Readonly<{
   initialStyle: LiteratureCitationStyle
   itemId: string
-  locale: 'en-US' | 'zh-CN'
+  locale: LiteratureCitationLocale
   onManageStyles: () => void
   onOpenChange: (open: boolean) => void
   onStyleChange: (style: LiteratureCitationStyle) => void

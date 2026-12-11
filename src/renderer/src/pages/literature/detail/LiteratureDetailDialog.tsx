@@ -18,6 +18,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { PreviewFileItem } from '@/stores/preview-workbench-store'
 import type {
+  LiteratureCitationLocale,
   LiteratureCitationStyleView,
   LiteratureItemType
 } from '@aipoch/literature-citations/contracts'
@@ -110,7 +111,7 @@ export function LiteratureDetailDialog({
   metadataFieldLabel: (field: LiteratureMetadataField) => string
   handleDetailSelectOpenChange: (open: boolean) => void
   citationStyleRef: React.RefObject<string>
-  citationLocale: 'zh-CN' | 'en-US'
+  citationLocale: LiteratureCitationLocale
   citationStyles: LiteratureCitationStyleView[] | undefined
   setJournalsOpen: React.Dispatch<React.SetStateAction<boolean>>
   setCitationStylesOpen: React.Dispatch<React.SetStateAction<boolean>>

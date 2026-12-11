@@ -380,6 +380,13 @@ describe('LiteratureCitationFormatter', () => {
       inText: '(Yan 等, 2024)',
       reference: expect.stringContaining('Corrective Retrieval Augmented Generation')
     })
+    const [japanese] = await formatter.formatReferences(
+      [{ id: 'crag', item: reference }],
+      'apa',
+      'ja-JP'
+    )
+    expect(japanese.inText).toContain('ほか')
+    expect(japanese.reference).toContain('Corrective Retrieval Augmented Generation')
     expect(vancouver).toMatchObject({
       inText: '[1]',
       reference: expect.stringContaining('Yan S-Q')

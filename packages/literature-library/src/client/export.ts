@@ -1,3 +1,4 @@
+import type { LiteratureCitationLocale } from '@aipoch/literature-citations/contracts'
 import type {
   LiteratureFormatReferencesRequest,
   LiteratureFormatReferencesResult
@@ -7,7 +8,7 @@ export type ReferenceExportRequest = {
   format: 'bibtex' | 'ris'
   filenameStem: string
   styleId: string
-  locale: 'en-US' | 'zh-CN'
+  locale: LiteratureCitationLocale
 }
 export type ReferenceExportFile = { suggestedName: string; mimeType: string; data: ArrayBuffer }
 /** Own one export through formatting AND saving. A failed batch never publishes a partial file. */

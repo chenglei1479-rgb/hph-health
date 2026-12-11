@@ -14,6 +14,7 @@ project under CC BY-SA 3.0.
 | `american-medical-association.csl`                     | `citation-style-language/styles`  | `1939c0252cb4f2dcb8c00804be864ce3c03e470d` |
 | `harvard-cite-them-right.csl`                          | `citation-style-language/styles`  | `1939c0252cb4f2dcb8c00804be864ce3c03e470d` |
 | `locales-en-US.xml`                                    | `citation-style-language/locales` | `938c09c164a60b3cfeabe61089f1bf4c3ea6a4ed` |
+| `locales-ja-JP.xml`                                    | `citation-style-language/locales` | `90376eecd11f2a15cf9cac284e3e8334e5e1b78a` |
 | `locales-zh-CN.xml`                                    | `citation-style-language/locales` | `90376eecd11f2a15cf9cac284e3e8334e5e1b78a` |
 
 See <https://citationstyles.org/> and <https://creativecommons.org/licenses/by-sa/3.0/>.

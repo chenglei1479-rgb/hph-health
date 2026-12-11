@@ -5,6 +5,8 @@ export type DemoCohortRow = {
   sex: 'F' | 'M'
   los_days: number
   readmitted_30d: 0 | 1
+  followup_days: number
+  event: 0 | 1
 }
 
 export type DemoAbstractPage = {

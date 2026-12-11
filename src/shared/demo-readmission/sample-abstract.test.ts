@@ -21,8 +21,19 @@ it('ships the seeded fictional cohort and a static abstract with the required la
     'age_band',
     'sex',
     'los_days',
-    'readmitted_30d'
+    'readmitted_30d',
+    'followup_days',
+    'event'
   ])
+  expect(
+    built.rows.every(
+      (row) =>
+        Number.isInteger(row.followup_days) &&
+        row.followup_days >= 30 &&
+        row.followup_days <= 364 &&
+        (row.event === 0 || row.event === 1)
+    )
+  ).toBe(true)
   const csv = readFileSync('resources/demo-readmission/cohort.csv', 'utf8')
   expect(csv.trim().split('\n')).toHaveLength(241)
   expect(sampleAbstracts.documents.ja.html).toBe(built.documents.ja.html)

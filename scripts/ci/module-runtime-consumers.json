@@ -56,6 +56,9 @@
   "packages/literature-citations/resources/locales-en-US.xml": [
     "packages/literature-citations/src/citation-style-library.ts"
   ],
+  "packages/literature-citations/resources/locales-ja-JP.xml": [
+    "packages/literature-citations/src/citation-style-library.ts"
+  ],
   "packages/literature-citations/resources/locales-zh-CN.xml": [
     "packages/literature-citations/src/citation-style-library.ts"
   ],

@@ -514,7 +514,6 @@ async function startDesktop(): Promise<void> {
   const translate = localeOwner.t.bind(localeOwner)
   const phiDirectory = join(app.getPath('userData'), 'phi-vault')
   installPhiConfirmer(createElectronPhiConfirmer(translate))
-  void ensureMachineApprovalDeclaration(machineApprovalLogPath(phiDirectory), translate)
   const staleWindows = new Set<number>()
   const markStale = (sender: WebContents): void => {
     if (sender.isDestroyed()) return
@@ -1644,6 +1643,9 @@ async function startDesktop(): Promise<void> {
   finishedStartupWindow?.destroy()
   showMainWindow = lifecycle.showMainWindow
   getMainWindow = lifecycle.getMainWindow
+  // The approval window is a separate document. Build it only after settings have selected the
+  // locale and the main window exists, so a Japanese preference is not shown in English.
+  void ensureMachineApprovalDeclaration(machineApprovalLogPath(phiDirectory), translate)
   isMainWindowHidden = lifecycle.isMainWindowHidden
   requestSystemShutdown = lifecycle.onSystemShutdown
   for (const window of BrowserWindow.getAllWindows()) system.bindWindow(window)
