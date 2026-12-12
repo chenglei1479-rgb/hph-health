@@ -7617,7 +7617,7 @@
     "AI service is not configured. Register an API key in Settings > Model.": "AI 서비스가 설정되지 않았습니다. 설정 > 모델에서 API 키를 등록하세요.",
     "Open Settings > Model": "설정 > 모델 열기",
     "Demo mode": "데모 모드",
-    "Literature search and fictional samples are available. An API key is required to analyze real data.": "문헌 검색과 가상 샘플을 사용할 수 있습니다. 실제 데이터를 분석하려면 API 키가 필요합니다.",
+    "Fictional samples and your library work without an API key. Online literature search and data analysis need an API key.": "가상 샘플과 라이브러리는 API 키 없이 사용할 수 있습니다. 온라인 문헌 검색과 데이터 분석에는 API 키가 필요합니다.",
     "Register an API key": "API 키 등록",
     "Requests are sent to the AI provider whose API key you register.": "요청은 API 키를 등록한 AI 모델 제공업체로 전송됩니다.",
     "Setup": "설정",

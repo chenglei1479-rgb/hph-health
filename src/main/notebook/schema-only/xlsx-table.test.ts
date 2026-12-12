@@ -119,6 +119,19 @@ describe('xlsx namespace prefixes', () => {
     expect(readXlsxTable(zipSync(files))).toEqual(acceptanceRows)
   })
 
+  it('decodes numeric character references in Japanese inline strings', () => {
+    const files = unzipSync(workbook)
+    const sheet = strFromU8(files['xl/worksheets/sheet1.xml'])
+    files['xl/worksheets/sheet1.xml'] = strToU8(
+      sheet
+        .replace('<t>group</t>', '<t>&#30151;&#20363;ID</t>')
+        .replace('<t>value</t>', '<t>&#x5E74;&#40802;&#24111;</t>')
+        .replace('<t>A</t>', '<t>&amp;lt;</t>')
+    )
+    expect(readXlsxTable(zipSync(files))[0]).toEqual(['症例ID', '年齢帯'])
+    expect(readXlsxTable(zipSync(files))[1][0]).toBe('&lt;')
+  })
+
   it('still fails loudly when a prefixed workbook has no sheet at all', () => {
     const files = unzipSync(prefixedXlsx)
     files['xl/workbook.xml'] = strToU8(

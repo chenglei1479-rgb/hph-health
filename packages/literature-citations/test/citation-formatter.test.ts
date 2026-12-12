@@ -380,6 +380,13 @@ describe('LiteratureCitationFormatter', () => {
       inText: '(Yan 等, 2024)',
       reference: expect.stringContaining('Corrective Retrieval Augmented Generation')
     })
+    const [japanese] = await formatter.formatReferences(
+      [{ id: 'crag', item: reference }],
+      'apa',
+      'ja-JP'
+    )
+    expect(japanese.inText).toContain('ほか')
+    expect(japanese.reference).toContain('Corrective Retrieval Augmented Generation')
     expect(vancouver).toMatchObject({
       inText: '[1]',
       reference: expect.stringContaining('Yan S-Q')
@@ -407,6 +414,17 @@ describe('LiteratureCitationFormatter', () => {
         })
       ])
     }
+  })
+
+  it('keeps Japanese era, publisher, and retrieval terms in citation order', async () => {
+    const locale = await readFile(join(citationResourceDirectory(), 'locales-ja-JP.xml'), 'utf8')
+    expect(locale).toContain('<term name="ad">紀元後</term>')
+    expect(locale).toContain('<term name="bc">紀元前</term>')
+    expect(locale).toContain('<term name="no-publisher">出版者不詳</term>')
+    expect(locale).toContain('<term name="no-publisher" form="short">出版者不詳</term>')
+    expect(locale).toContain('<term name="retrieved">閲覧</term>')
+    expect(locale).not.toContain('作者不詳')
+    expect(locale).not.toContain('>回収<')
   })
 
   it('formats references with an imported CSL style', async () => {

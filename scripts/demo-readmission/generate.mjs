@@ -39,6 +39,11 @@ export const buildCohort = () => {
       los_days: 1 + Math.floor(random() * 20),
       readmitted_30d: random() < 0.18 ? 1 : 0
     })
+    // Derived from the row id and the fields already drawn. A second random() call would
+    // shift every later readmission row and change the published sample-abstract counts.
+    const row = rows[rows.length - 1]
+    row.followup_days = 30 + ((index * 17 + row.los_days * 3) % 335)
+    row.event = (index + row.readmitted_30d) % 5 === 0 ? 1 : 0
   }
   return rows
 }
@@ -385,10 +390,10 @@ export const buildDemoReadmission = () => {
 }
 
 const csvFor = (rows) => {
-  const header = 'record_id,provenance,age_band,sex,los_days,readmitted_30d'
+  const header = 'record_id,provenance,age_band,sex,los_days,readmitted_30d,followup_days,event'
   const lines = rows.map(
     (row) =>
-      `${row.record_id},${row.provenance},${row.age_band},${row.sex},${row.los_days},${row.readmitted_30d}`
+      `${row.record_id},${row.provenance},${row.age_band},${row.sex},${row.los_days},${row.readmitted_30d},${row.followup_days},${row.event}`
   )
   return `${header}\n${lines.join('\n')}\n`
 }
@@ -404,7 +409,7 @@ const provenance = `# demo-readmission
 
 ## This folder
 
-\`scripts/demo-readmission/generate.mjs\` writes these files. It builds ${ROW_COUNT} rows with mulberry32 seed \`0x${SEED.toString(16)}\`. Every row has \`provenance=SYNTHETIC\` and an id \`SYNTH-####\`. Columns are \`record_id\`, \`provenance\`, \`age_band\`, \`sex\`, \`los_days\`, and \`readmitted_30d\`. There are no names, birth dates, chart numbers, or addresses. Sample-abstract counts are computed from those rows in the same script. The script does not use the network or a model.
+\`scripts/demo-readmission/generate.mjs\` writes these files. It builds ${ROW_COUNT} rows with mulberry32 seed \`0x${SEED.toString(16)}\`. Every row has \`provenance=SYNTHETIC\` and an id \`SYNTH-####\`. Columns are \`record_id\`, \`provenance\`, \`age_band\`, \`sex\`, \`los_days\`, \`readmitted_30d\`, \`followup_days\`, and \`event\`. \`followup_days\` and \`event\` are a fictional survival time and event indicator, derived from the row number and the readmission fields, so a Kaplan–Meier or Cox demonstration can use this file. They are not clinical outcomes. The readmission columns are unchanged from the earlier demo. There are no names, birth dates, chart numbers, or addresses. Sample-abstract counts are computed from the readmission columns in the same script and do not use the survival columns. The script does not use the network or a model.
 `
 
 const writeOutputs = (root) => {

@@ -13,7 +13,7 @@ import { offersAggregateStatisticsExport } from './aggregate-export-offer'
 import { PackNextStepCard } from './PackNextStepCard'
 import { recordPackDelivery } from './pack-delivery-ledger'
 import { StatisticianReviewExportDialog } from './StatisticianReviewExportDialog'
-import { buildResearchFollowUpPrompt } from './research-follow-up'
+import { buildResearchFollowUpPrompt, followUpContextAddition } from './research-follow-up'
 
 type DeliverableSession = {
   id: string
@@ -94,7 +94,7 @@ export const DeliverableNextStepHost = ({
               nextStep.id,
               projectName?.trim() || t('Research theme')
             )
-            startResearchConversation(projectId, prompt)
+            startResearchConversation(projectId, prompt, followUpContextAddition(t, nextStep.id))
           }}
         />
       ) : null}

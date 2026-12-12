@@ -19,6 +19,7 @@ import type {
   ArtifactLiteratureReference
 } from '../../../../shared/artifact-literature'
 import type { PackageCitationPdf } from '../../../../shared/session-package'
+import { citationLocaleForLanguage } from '../literature/citation-locale'
 import { ArtifactLiteratureDetailDialog } from './ArtifactLiteratureDetailDialog'
 
 const creatorName = (creator: ArtifactLiteratureReference['item']['creators'][number]): string =>
@@ -105,7 +106,7 @@ const ArtifactSourcesPanel = ({
   const [formatError, setFormatError] = useState<string>()
   const [savingFormat, setSavingFormat] = useState(false)
   const [savedVersion, setSavedVersion] = useState<number>()
-  const citationLocale = literature.locale === 'zh-CN' ? 'zh-CN' : 'en-US'
+  const citationLocale = citationLocaleForLanguage(literature.locale)
   const formatRequestKey = formatContext
     ? `${formatContext.versionId}:${styleId}:${citationLocale}`
     : undefined

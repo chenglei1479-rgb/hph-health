@@ -54,6 +54,8 @@ export type ResearchPromptPrefillIntent = {
   projectId: string
   prompt: string
   requestId: number
+  // Hidden Agent Context merged only if this new-conversation draft is sent.
+  contextAddition?: string
 }
 
 export type PdfReadingDocument = Readonly<{
@@ -150,7 +152,11 @@ type NavigationStore = {
     scope: LiteratureScopeReference,
     prompt: string
   ) => boolean
-  startResearchConversation: (projectId: string, prompt: string) => boolean
+  startResearchConversation: (
+    projectId: string,
+    prompt: string,
+    contextAddition?: string
+  ) => boolean
   // Opens a project's New Conversation draft with one immutable Library PDF staged as Reading.
   // The Session and durable PDF binding are still created only when the user sends the first turn.
   startPdfReadingConversation: (
@@ -474,7 +480,7 @@ export const useNavigationStore = create<NavigationStore>((set, get) => ({
     })
   },
 
-  startResearchConversation: (projectId, prompt) => {
+  startResearchConversation: (projectId, prompt, contextAddition) => {
     if (!isActiveProject(projectId)) return false
     return requestPreviewLeaveForNavigation({ view: 'workspace', projectId }, () => {
       useSessionStore.getState().clearSelection()
@@ -492,7 +498,8 @@ export const useNavigationStore = create<NavigationStore>((set, get) => ({
           pendingResearchPromptPrefill: {
             projectId,
             prompt,
-            requestId: navigation.explicitNavigationRevision
+            requestId: navigation.explicitNavigationRevision,
+            ...(contextAddition?.trim() ? { contextAddition: contextAddition.trim() } : {})
           }
         }
       })

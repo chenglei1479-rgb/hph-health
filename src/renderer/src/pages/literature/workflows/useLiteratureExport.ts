@@ -1,4 +1,7 @@
-import type { LiteratureCitationStyle } from '@aipoch/literature-citations/contracts'
+import type {
+  LiteratureCitationLocale,
+  LiteratureCitationStyle
+} from '@aipoch/literature-citations/contracts'
 import { useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -13,7 +16,7 @@ export function useLiteratureExport({
   onError: setError
 }: {
   citationStyle: RefObject<LiteratureCitationStyle>
-  locale: 'en-US' | 'zh-CN'
+  locale: LiteratureCitationLocale
   selectedProject?: { id: string; name: string }
   selectedCollection?: { id: string; name: string }
   resolveSelectedItemIds: () => Promise<string[]>

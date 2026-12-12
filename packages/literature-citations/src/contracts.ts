@@ -37,7 +37,7 @@ const LITERATURE_CITATION_STYLES = [
   'harvard-cite-them-right'
 ] as const
 
-const LITERATURE_CITATION_LOCALES = ['en-US', 'zh-CN'] as const
+const LITERATURE_CITATION_LOCALES = ['en-US', 'zh-CN', 'ja-JP'] as const
 
 const LITERATURE_CSL_MAX_BYTES = 1024 * 1024
 

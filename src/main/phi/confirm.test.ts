@@ -36,7 +36,11 @@ describe('PHI pre-send confirmation', () => {
     expect(preview.text).toBe('患者：[患者1]')
     expect(preview.highlights).toEqual([{ start: 3, end: 8, category: 'PERSON_NAME' }])
     const script = buildConfirmInstaller(
-      { text: `${preview.text}</script>`, highlights: preview.highlights, applicationReplacements: 0 },
+      {
+        text: `${preview.text}</script>`,
+        highlights: preview.highlights,
+        applicationReplacements: 0
+      },
       {
         title: 'Review de-identified text',
         explanation: 'Highlighted text was replaced before sending.',
@@ -44,7 +48,8 @@ describe('PHI pre-send confirmation', () => {
         cancel: 'Cancel',
         mark: 'Mark selection',
         details: 'Show the request being sent',
-        applicationNote: 'Text replaced inside the application instructions was handled automatically.'
+        applicationNote:
+          'Text replaced inside the application instructions was handled automatically.'
       }
     )
     expect(script).toContain('\\u003c/script>')
@@ -212,7 +217,8 @@ describe('PHI pre-send confirmation', () => {
         cancel: 'Cancel',
         mark: 'Mark selection',
         details: 'Show the request being sent',
-        applicationNote: 'Text replaced inside the application instructions was handled automatically.'
+        applicationNote:
+          'Text replaced inside the application instructions was handled automatically.'
       }
     )
     expect(script).toContain("document.createElement('ul')")
@@ -234,10 +240,12 @@ describe('PHI pre-send confirmation', () => {
     const source = readFileSync(join(__dirname, '../index.ts'), 'utf8')
     const translateAt = source.indexOf('const translate = localeOwner.t.bind(localeOwner)')
     const confirmAt = source.indexOf('installPhiConfirmer(createElectronPhiConfirmer(translate))')
+    const localeAt = source.indexOf("const locale = (await client.invokeHost('locale:snapshot'))")
     const approvalAt = source.indexOf('ensureMachineApprovalDeclaration(')
     expect(translateAt).toBeGreaterThan(-1)
     expect(confirmAt).toBeGreaterThan(translateAt)
-    expect(approvalAt).toBeGreaterThan(translateAt)
+    expect(localeAt).toBeGreaterThan(translateAt)
+    expect(approvalAt).toBeGreaterThan(localeAt)
   })
 
   it('still redacts when no confirmer is installed', async () => {

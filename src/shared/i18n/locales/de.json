@@ -7780,7 +7780,7 @@
     "AI service is not configured. Register an API key in Settings > Model.": "Der KI-Dienst ist nicht konfiguriert. Registrieren Sie einen API-Schlüssel unter Einstellungen > Modell.",
     "Open Settings > Model": "Open Settings > Model",
     "Demo mode": "Demo mode",
-    "Literature search and fictional samples are available. An API key is required to analyze real data.": "Literatursuche und fiktive Beispiele sind verfügbar. Für die Analyse echter Daten ist ein API-Schlüssel erforderlich.",
+    "Fictional samples and your library work without an API key. Online literature search and data analysis need an API key.": "Fiktive Beispiele und Ihre Bibliothek funktionieren ohne API-Schlüssel. Die Online-Literatursuche und die Datenanalyse benötigen einen API-Schlüssel.",
     "Register an API key": "API-Schlüssel registrieren",
     "Requests are sent to the AI provider whose API key you register.": "Anfragen werden an den KI-Anbieter gesendet, dessen API-Schlüssel Sie registrieren.",
     "Setup": "Setup",

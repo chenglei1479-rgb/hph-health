@@ -2,6 +2,8 @@
   "ownerPaths": [
     "src/renderer/src/pages/literature/CitationStylesView.test.tsx",
     "src/renderer/src/pages/literature/CitationStylesView.tsx",
+    "src/renderer/src/pages/literature/citation-locale.test.ts",
+    "src/renderer/src/pages/literature/citation-locale.ts",
     "src/renderer/src/pages/literature/collections/CollectionEditorDialog.test.tsx",
     "src/renderer/src/pages/literature/collections/CollectionEditorDialog.tsx",
     "src/renderer/src/pages/literature/list/LiteratureLibraryMenus.render.test.tsx",
@@ -163,6 +165,7 @@
   "testFiles": {
     "owner": [
       "src/renderer/src/pages/literature/CitationStylesView.test.tsx",
+      "src/renderer/src/pages/literature/citation-locale.test.ts",
       "src/renderer/src/pages/literature/collections/CollectionEditorDialog.test.tsx",
       "src/renderer/src/pages/literature/detail/LiteratureAttachments.render.test.tsx",
       "src/renderer/src/pages/literature/list/LiteratureLibraryMenus.render.test.tsx",

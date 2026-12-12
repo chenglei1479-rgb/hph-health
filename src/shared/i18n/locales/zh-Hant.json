@@ -7619,7 +7619,7 @@
     "AI service is not configured. Register an API key in Settings > Model.": "AI 服務尚未設定。請在「設定 > 模型」中註冊 API 金鑰。",
     "Open Settings > Model": "開啟「設定 > 模型」",
     "Demo mode": "示範模式",
-    "Literature search and fictional samples are available. An API key is required to analyze real data.": "文獻檢索和虛構樣本可用。分析真實資料需要 API 金鑰。",
+    "Fictional samples and your library work without an API key. Online literature search and data analysis need an API key.": "無需 API 金鑰即可使用虛構樣本和資料庫。線上文獻檢索和資料分析需要 API 金鑰。",
     "Register an API key": "註冊 API 金鑰",
     "Requests are sent to the AI provider whose API key you register.": "請求將傳送到您註冊 API 金鑰的 AI 服務提供者。",
     "Setup": "設定",

@@ -82,6 +82,7 @@ import {
   useSyncExternalStore
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { citationLocaleForLanguage } from './citation-locale'
 
 import { ActionToast } from '@/components/ActionToast'
 import { Button } from '@/components/ui/button'
@@ -908,7 +909,7 @@ const LiteratureLibraryPage = (): React.JSX.Element => {
     setEntriesOffset
   ])
 
-  const citationLocale = i18n.resolvedLanguage === 'zh-Hans' ? 'zh-CN' : 'en-US'
+  const citationLocale = citationLocaleForLanguage(i18n.resolvedLanguage)
 
   useEffect(() => {
     if (metadata.mode !== 'citation' || citationStyles !== undefined) return

@@ -24,13 +24,27 @@ const END_TAG = (local: string): string => `</${QNAME}${local}>`
 
 const localName = (name: string): string => name.slice(name.lastIndexOf(':') + 1)
 
+const XML_NAMED: Record<string, string> = {
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  amp: '&'
+}
+
+// One pass. Numeric character references are real XML (`&#30151;` is 症) and must not be left as
+// text, and they must not be decoded again after a named entity has already produced an ampersand.
 const decodeXml = (value: string): string =>
-  value
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, '&')
+  value.replace(
+    /&(?:#x([0-9a-fA-F]+)|#(\d+)|([A-Za-z][A-Za-z0-9]*));/g,
+    (match, hex, decimal, named) => {
+      if (typeof named === 'string') return XML_NAMED[named] ?? match
+      const codePoint = Number.parseInt(hex ?? decimal, hex !== undefined ? 16 : 10)
+      if (!Number.isInteger(codePoint) || codePoint < 0 || codePoint > 0x10ffff) return match
+      if (codePoint >= 0xd800 && codePoint <= 0xdfff) return match
+      return String.fromCodePoint(codePoint)
+    }
+  )
 
 const columnIndex = (ref: string): number => {
   const letters = /^[A-Z]+/.exec(ref)?.[0] ?? 'A'
