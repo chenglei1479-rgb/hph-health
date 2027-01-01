@@ -43,6 +43,31 @@ const contentParts = (content: unknown): unknown => {
   })
 }
 
+const XAI_HOSTED_WEB_SEARCH_TOOL_TYPES = new Set(['web_search', 'web_search_preview'])
+
+// Codex advertises hosted search as `{ type: "web_search", external_web_access: boolean }`.
+// xAI rejects that OpenAI-only field on the tool object. Function schemas and tool output stay opaque.
+const stripXaiHostedWebSearchFields = (tool: unknown): unknown => {
+  if (!object(tool) || typeof tool.type !== 'string') return tool
+  if (!XAI_HOSTED_WEB_SEARCH_TOOL_TYPES.has(tool.type) || !('external_web_access' in tool)) {
+    return tool
+  }
+  const supported = { ...tool }
+  delete supported.external_web_access
+  return supported
+}
+
+const stripXaiHostedWebSearchTools = (tools: unknown): unknown =>
+  Array.isArray(tools) ? tools.map(stripXaiHostedWebSearchFields) : tools
+
+const stripXaiHostedWebSearchInput = (input: unknown): unknown => {
+  if (!Array.isArray(input)) return input
+  return input.map((item) => {
+    if (!object(item) || item.type !== 'additional_tools' || !Array.isArray(item.tools)) return item
+    return { ...item, tools: stripXaiHostedWebSearchTools(item.tools) }
+  })
+}
+
 export const sanitizeXaiResponsesRequest = (body: Json): Json => {
   // Unsupported request metadata is top-level. Schemas and tool output are opaque business data.
   const sanitized = Object.fromEntries(
@@ -60,6 +85,12 @@ export const sanitizeXaiResponsesRequest = (body: Json): Json => {
       ...sanitized.additional_tools
     ]
     delete sanitized.additional_tools
+  }
+  if (sanitized.tools !== undefined) {
+    sanitized.tools = stripXaiHostedWebSearchTools(sanitized.tools)
+  }
+  if (sanitized.input !== undefined) {
+    sanitized.input = stripXaiHostedWebSearchInput(sanitized.input)
   }
   return sanitized
 }

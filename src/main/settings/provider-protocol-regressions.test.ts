@@ -631,6 +631,60 @@ describe('provider protocol regression edge contracts', () => {
     })
     expect(body).toEqual(expected)
   })
+
+  it('strips Codex web_search external_web_access on the native xAI OAuth Responses path', async () => {
+    const schema = {
+      type: 'object',
+      properties: { external_web_access: { type: 'boolean' } }
+    }
+    const upstream = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        id: 'resp_plain',
+        status: 'completed',
+        output: [{ type: 'message', content: [{ type: 'output_text', text: 'ok' }] }],
+        usage: { input_tokens: 4, output_tokens: 1 }
+      })
+    )
+    const request = {
+      model: 'grok-4.7',
+      input: 'Reply with a single connectivity sentence.',
+      stream: false,
+      tools: [
+        {
+          type: 'namespace',
+          name: 'mcp__open_science_literature',
+          tools: [{ type: 'function', name: 'search', parameters: schema }]
+        },
+        { type: 'web_search', external_web_access: false }
+      ]
+    }
+    const original = structuredClone(request)
+    const response = await post(
+      new NativeResponsesCompatibilityProxy(
+        {
+          baseUrl: 'https://api.x.ai/v1',
+          model: 'grok-4.7',
+          sanitizeRequest: sanitizeXaiResponsesRequest
+        },
+        upstream
+      ),
+      '/responses',
+      request
+    )
+    expect(response.status).toBe(200)
+    await response.text()
+    const sent = JSON.parse(String(upstream.mock.calls[0]?.[1]?.body))
+    expect(sent.tools).toEqual([
+      {
+        type: 'function',
+        name: 'mcp__open_science_literature__search',
+        parameters: schema
+      },
+      { type: 'web_search' }
+    ])
+    expect(sent.tools[1]).not.toHaveProperty('external_web_access')
+    expect(request).toEqual(original)
+  })
 })
 
 describe('provider termination rejection contracts', () => {
