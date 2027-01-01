@@ -68,6 +68,36 @@ const stripXaiHostedWebSearchInput = (input: unknown): unknown => {
   })
 }
 
+// grok-4.3 is the only curated xAI chat model that accepts reasoning effort `none`.
+// grok-4.5/4.6/4.7 reject it with HTTP 400: "This model does not support reasoning_effort value none."
+const xaiModelAcceptsReasoningNone = (model: unknown): boolean => {
+  if (typeof model !== 'string') return false
+  const id = model.trim().toLowerCase()
+  return id === 'grok-4.3' || id.startsWith('grok-4.3-')
+}
+
+// Codex 0.157.1 treats a null catalog default_reasoning_level as ReasoningEffort::None and then
+// sends reasoning.effort = "none". Chat Completions callers can also forward reasoning_effort=none.
+const omitUnsupportedXaiReasoningNone = (sanitized: Json): void => {
+  if (xaiModelAcceptsReasoningNone(sanitized.model)) return
+  if (sanitized.reasoning_effort === 'none') delete sanitized.reasoning_effort
+  if (!object(sanitized.reasoning) || sanitized.reasoning.effort !== 'none') return
+  const reasoning = { ...sanitized.reasoning }
+  delete reasoning.effort
+  if (Object.keys(reasoning).length === 0) delete sanitized.reasoning
+  else sanitized.reasoning = reasoning
+}
+
+const xaiRequestHasTools = (tools: unknown): boolean => Array.isArray(tools) && tools.length > 0
+
+// xAI rejects `tool_choice` when `tools` is missing or empty. Codex always sends tool_choice=auto,
+// and tool-less native sessions replace the declaration set with `tools: []` while keeping it.
+const dropXaiToolChoiceWithoutTools = (sanitized: Json): void => {
+  if (xaiRequestHasTools(sanitized.tools)) return
+  delete sanitized.tool_choice
+  if (Array.isArray(sanitized.tools) && sanitized.tools.length === 0) delete sanitized.tools
+}
+
 export const sanitizeXaiResponsesRequest = (body: Json): Json => {
   // Unsupported request metadata is top-level. Schemas and tool output are opaque business data.
   const sanitized = Object.fromEntries(
@@ -92,6 +122,8 @@ export const sanitizeXaiResponsesRequest = (body: Json): Json => {
   if (sanitized.input !== undefined) {
     sanitized.input = stripXaiHostedWebSearchInput(sanitized.input)
   }
+  omitUnsupportedXaiReasoningNone(sanitized)
+  dropXaiToolChoiceWithoutTools(sanitized)
   return sanitized
 }
 
