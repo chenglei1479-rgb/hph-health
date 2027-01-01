@@ -133,4 +133,53 @@ describe('xAI protocol projection', () => {
       countAnthropicInputTokens({ messages: [{ role: 'user', content: 'hello world' }] })
     ).toBeGreaterThan(0)
   })
+
+  it('strips Codex hosted web_search external_web_access without rewriting schemas or tool output', () => {
+    const schema = {
+      type: 'object',
+      properties: { external_web_access: { type: 'boolean' } }
+    }
+    const toolOutput = { external_web_access: false }
+    const body = {
+      input: [
+        {
+          type: 'function_call_output',
+          call_id: 'call_1',
+          output: toolOutput
+        },
+        {
+          type: 'additional_tools',
+          tools: [{ type: 'web_search', external_web_access: true }]
+        }
+      ],
+      tools: [
+        { type: 'function', name: 'audit', parameters: schema },
+        { type: 'web_search', external_web_access: false },
+        { type: 'web_search_preview', external_web_access: true, search_context_size: 'low' }
+      ],
+      additional_tools: [{ type: 'web_search', external_web_access: false }]
+    }
+    const original = structuredClone(body)
+
+    expect(sanitizeXaiResponsesRequest(body)).toEqual({
+      input: [
+        {
+          type: 'function_call_output',
+          call_id: 'call_1',
+          output: toolOutput
+        },
+        {
+          type: 'additional_tools',
+          tools: [{ type: 'web_search' }]
+        }
+      ],
+      tools: [
+        { type: 'function', name: 'audit', parameters: schema },
+        { type: 'web_search' },
+        { type: 'web_search_preview', search_context_size: 'low' },
+        { type: 'web_search' }
+      ]
+    })
+    expect(body).toEqual(original)
+  })
 })
