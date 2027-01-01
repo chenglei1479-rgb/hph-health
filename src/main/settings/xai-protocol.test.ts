@@ -44,6 +44,7 @@ describe('xAI protocol projection', () => {
           { role: 'tool', tool_call_id: 'call_1', content: '42' }
         ],
         reasoning_effort: 'xhigh',
+        tools: [{ type: 'function', function: { name: 'lookup' } }],
         tool_choice: { type: 'function', function: { name: 'lookup' } }
       },
       'grok-4.6'
@@ -51,6 +52,7 @@ describe('xAI protocol projection', () => {
     expect(request).toMatchObject({
       instructions: 'Use evidence.',
       reasoning: { effort: 'xhigh' },
+      tools: [{ type: 'function', name: 'lookup' }],
       tool_choice: { type: 'function', name: 'lookup' },
       input: [{ type: 'function_call_output', call_id: 'call_1', output: '42' }]
     })
@@ -181,5 +183,112 @@ describe('xAI protocol projection', () => {
       ]
     })
     expect(body).toEqual(original)
+  })
+
+  it('omits unsupported reasoning effort none for grok-4.7 while keeping other reasoning fields', () => {
+    const body = {
+      model: 'grok-4.7',
+      input: 'Reply with a single connectivity sentence.',
+      reasoning: { effort: 'none', summary: 'auto' },
+      reasoning_effort: 'none'
+    }
+    const original = structuredClone(body)
+
+    expect(sanitizeXaiResponsesRequest(body)).toEqual({
+      model: 'grok-4.7',
+      input: 'Reply with a single connectivity sentence.',
+      reasoning: { summary: 'auto' }
+    })
+    expect(body).toEqual(original)
+  })
+
+  it('drops an empty reasoning object after removing unsupported effort none', () => {
+    expect(
+      sanitizeXaiResponsesRequest({
+        model: 'grok-4.7',
+        input: 'hello',
+        reasoning: { effort: 'none' }
+      })
+    ).toEqual({ model: 'grok-4.7', input: 'hello' })
+  })
+
+  it('keeps reasoning effort none for grok-4.3', () => {
+    expect(
+      sanitizeXaiResponsesRequest({
+        model: 'grok-4.3',
+        input: 'hello',
+        reasoning: { effort: 'none' }
+      })
+    ).toEqual({
+      model: 'grok-4.3',
+      input: 'hello',
+      reasoning: { effort: 'none' }
+    })
+  })
+
+  it('preserves supported grok-4.7 reasoning efforts', () => {
+    expect(
+      sanitizeXaiResponsesRequest({
+        model: 'grok-4.7',
+        input: 'hello',
+        reasoning: { effort: 'xhigh' }
+      })
+    ).toEqual({
+      model: 'grok-4.7',
+      input: 'hello',
+      reasoning: { effort: 'xhigh' }
+    })
+  })
+
+  it('drops tool_choice when tools are missing or empty', () => {
+    expect(
+      sanitizeXaiResponsesRequest({
+        model: 'grok-4.7',
+        input: 'hello',
+        tools: [],
+        tool_choice: 'auto'
+      })
+    ).toEqual({ model: 'grok-4.7', input: 'hello' })
+    expect(
+      sanitizeXaiResponsesRequest({
+        model: 'grok-4.7',
+        input: 'hello',
+        tool_choice: 'auto'
+      })
+    ).toEqual({ model: 'grok-4.7', input: 'hello' })
+  })
+
+  it('keeps tool_choice when tools remain after sanitizing', () => {
+    expect(
+      sanitizeXaiResponsesRequest({
+        model: 'grok-4.7',
+        input: 'hello',
+        tools: [{ type: 'function', name: 'lookup' }],
+        tool_choice: 'auto'
+      })
+    ).toEqual({
+      model: 'grok-4.7',
+      input: 'hello',
+      tools: [{ type: 'function', name: 'lookup' }],
+      tool_choice: 'auto'
+    })
+  })
+
+  it('omits Chat Completions reasoning_effort none when projecting grok-4.7', () => {
+    expect(
+      chatToResponses(
+        {
+          model: 'grok-4.7',
+          messages: [{ role: 'user', content: 'hello' }],
+          reasoning_effort: 'none',
+          tool_choice: 'auto'
+        },
+        'grok-4.7'
+      )
+    ).toEqual({
+      model: 'grok-4.7',
+      stream: false,
+      input: [{ role: 'user', content: 'hello' }]
+    })
   })
 })

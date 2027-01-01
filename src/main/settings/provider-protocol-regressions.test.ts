@@ -685,6 +685,127 @@ describe('provider protocol regression edge contracts', () => {
     expect(sent.tools[1]).not.toHaveProperty('external_web_access')
     expect(request).toEqual(original)
   })
+
+  it('omits Codex reasoning effort none on the native xAI OAuth Responses path', async () => {
+    const upstream = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        id: 'resp_plain',
+        status: 'completed',
+        output: [{ type: 'message', content: [{ type: 'output_text', text: 'ok' }] }],
+        usage: { input_tokens: 4, output_tokens: 1 }
+      })
+    )
+    const request = {
+      model: 'grok-4.7',
+      input: 'Reply with a single connectivity sentence.',
+      stream: false,
+      reasoning: { effort: 'none' },
+      tools: [{ type: 'function', name: 'shell_command', parameters: { type: 'object' } }],
+      tool_choice: 'auto'
+    }
+    const original = structuredClone(request)
+    const response = await post(
+      new NativeResponsesCompatibilityProxy(
+        {
+          baseUrl: 'https://api.x.ai/v1',
+          model: 'grok-4.7',
+          sanitizeRequest: sanitizeXaiResponsesRequest
+        },
+        upstream
+      ),
+      '/responses',
+      request
+    )
+    expect(response.status).toBe(200)
+    await response.text()
+    const sent = JSON.parse(String(upstream.mock.calls[0]?.[1]?.body))
+    expect(sent).toMatchObject({
+      model: 'grok-4.7',
+      tools: [{ type: 'function', name: 'shell_command' }],
+      tool_choice: 'auto'
+    })
+    expect(sent).not.toHaveProperty('reasoning')
+    expect(request).toEqual(original)
+  })
+
+  it('drops tool_choice on tool-less xAI OAuth turns used by PDF agent translation', async () => {
+    const upstream = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        id: 'resp_translate',
+        status: 'completed',
+        output: [{ type: 'message', content: [{ type: 'output_text', text: '译文' }] }],
+        usage: { input_tokens: 4, output_tokens: 1 }
+      })
+    )
+    const proxy = new NativeResponsesCompatibilityProxy(
+      {
+        baseUrl: 'https://api.x.ai/v1',
+        model: 'grok-4.7',
+        sanitizeRequest: sanitizeXaiResponsesRequest
+      },
+      upstream
+    )
+    const connection = await proxy.start()
+    try {
+      proxy.registerToolLessSession('pdf-translation-session')
+      const request = {
+        model: 'grok-4.7',
+        prompt_cache_key: 'pdf-translation-session',
+        input: 'Translate this page.',
+        stream: false,
+        reasoning: { effort: 'none' },
+        tools: [{ type: 'function', name: 'shell_command', parameters: { type: 'object' } }],
+        tool_choice: 'auto'
+      }
+      const original = structuredClone(request)
+      const response = await fetch(`${connection.baseUrl}/responses`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${connection.token}`,
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify(request)
+      })
+      expect(response.status).toBe(200)
+      await response.text()
+      const sent = JSON.parse(String(upstream.mock.calls[0]?.[1]?.body))
+      expect(sent).toMatchObject({
+        model: 'grok-4.7',
+        prompt_cache_key: 'pdf-translation-session'
+      })
+      expect(sent).not.toHaveProperty('reasoning')
+      expect(sent).not.toHaveProperty('tools')
+      expect(sent).not.toHaveProperty('tool_choice')
+      expect(request).toEqual(original)
+      expect(proxy.unregisterToolLessSession('pdf-translation-session')).toBe(true)
+    } finally {
+      await proxy.close()
+    }
+  })
+
+  it('omits Chat Completions reasoning_effort none on the xAI OAuth bridge', async () => {
+    const upstream = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        id: 'resp_chat',
+        status: 'completed',
+        output: [{ type: 'message', content: [{ type: 'output_text', text: 'ok' }] }],
+        usage: { input_tokens: 4, output_tokens: 1 }
+      })
+    )
+    const response = await post(xai('openai', upstream), '/v1/chat/completions', {
+      model: 'grok-4.7',
+      messages: [{ role: 'user', content: 'Hello' }],
+      reasoning_effort: 'none',
+      tool_choice: 'auto'
+    })
+    expect(response.status).toBe(200)
+    await response.text()
+    const sent = JSON.parse(String(upstream.mock.calls[0]?.[1]?.body))
+    expect(sent).toMatchObject({ model: 'grok-test' })
+    expect(sent).not.toHaveProperty('reasoning')
+    expect(sent).not.toHaveProperty('reasoning_effort')
+    expect(sent).not.toHaveProperty('tool_choice')
+  })
 })
 
 describe('provider termination rejection contracts', () => {
