@@ -373,6 +373,49 @@ export function insideUuidIdentifier(text: string, start: number, end: number): 
   return false
 }
 
+// Japanese Individual Number check digit (総務省). P_n is the n-th digit from the right of the
+// 11-digit base; Q_n is 2..7 for n=1..6 and 2..6 for n=7..11. A result of 10 or 11 becomes 0.
+const MY_NUMBER_WEIGHTS = [2, 3, 4, 5, 6, 7, 2, 3, 4, 5, 6] as const
+const MY_NUMBER_CONTEXT =
+  /(?:マイナンバーカード番号|マイナンバー|個人番号|My Number|資格確認)\s*[:：]?\s*$/u
+const PUBLIC_IDENTIFIER_CONTEXT = /(?:pmid|pmc|doi|nct|crid|naid|issn|isbn|url)\s*[:#]?\s*$/iu
+
+export function myNumberCheckDigit(base11: string): number | null {
+  if (!/^\d{11}$/u.test(base11)) return null
+  let sum = 0
+  for (let n = 1; n <= 11; n++) sum += Number(base11[11 - n]) * MY_NUMBER_WEIGHTS[n - 1]
+  const check = 11 - (sum % 11)
+  return check >= 10 ? 0 : check
+}
+
+export function hasValidMyNumberCheckDigit(value: string): boolean {
+  const digits = value.replace(/\D/g, '')
+  if (digits.length !== 12) return false
+  return myNumberCheckDigit(digits.slice(0, 11)) === Number(digits[11])
+}
+
+// Bare 12-digit shapes collide with PMIDs, page ids, phone numbers and UUID tails. A real My Number
+// is kept when the check digit matches, or when a surrounding label says the digits are one
+// (including the 資格確認 rows in the gold fixture, whose checksum is deliberately wrong).
+export function isPatientMyNumber(
+  text: string,
+  span: Pick<PhiSpan, 'category' | 'start' | 'text' | 'labeled'>
+): boolean {
+  if (span.category !== 'MY_NUMBER') return false
+  if (span.labeled) return true
+  const before = text.slice(Math.max(0, span.start - 24), span.start)
+  if (MY_NUMBER_CONTEXT.test(before)) return true
+  // A labelled public identifier is not a My Number even when the digits happen to satisfy the
+  // checksum. Patient CSVs and notes do not write `pmid` in front of a My Number.
+  if (
+    PUBLIC_IDENTIFIER_CONTEXT.test(before) ||
+    /\+$/u.test(before) ||
+    /https?:\/\/\S*$/iu.test(before)
+  )
+    return false
+  return hasValidMyNumberCheckDigit(span.text)
+}
+
 // #170: a mean age and a "per N years" ratio unit are statistics about a group, not a person's age.
 // Both used to reach the gate as `age-sai`, and the gate refused the whole summary (beta.21 E27/E28
 // reported an aggregate as a patient date). `kind` and `labeled` never survive to the gate, so the
@@ -490,8 +533,9 @@ function detectAgesAndDates(spans: PhiSpan[], map: NormMap, norm: string): void 
       // on main the blocking layer was what kept them off the wire. `同意取得日` is deliberately not in
       // this list (#264): consent acquisition is the patient's timeline, so that date is shifted like any
       // other calendar date. Nothing in the export relies on it staying readable.
-      const document =
-        /(?:記載日|報告日|文書日付|作成日|研究期間|承認日)\s*[:：|]?\s*$/.test(before)
+      const document = /(?:記載日|報告日|文書日付|作成日|研究期間|承認日)\s*[:：|]?\s*$/.test(
+        before
+      )
       const relative = /術後\s*$/.test(before)
       if (relative) continue
       const birth = /生$/.test(chunk) || /生年月日\s*[:：]\s*$/.test(before)

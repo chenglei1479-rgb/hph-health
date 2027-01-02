@@ -32,6 +32,13 @@ describe('Japanese PHI de-identification', () => {
     expect(result.warnings).toEqual([MY_NUMBER_WARNING])
   })
 
+  it('leaves a bare 12-digit public identifier unmasked', () => {
+    const store = createMemoryPhiVault().store('public-id')
+    const result = deidentify('record 406580686117', store)
+    expect(result.text).toBe('record 406580686117')
+    expect(result.replacements).toEqual([])
+  })
+
   // #170: masking a group statistic would corrupt the number, and it identifies nobody. A person's
   // age must still be replaced.
   it('leaves an aggregate age alone and still masks a person age', () => {

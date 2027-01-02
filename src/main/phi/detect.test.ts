@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { detectPhi, insideUuidIdentifier } from './detect'
+import { detectPhi, insideUuidIdentifier, isPatientMyNumber } from './detect'
 
 // The whole-string name fallback previously treated any short Japanese string (and long capitalized
 // English prose without digits) as PERSON_NAME, which blocked greetings and tool descriptions.
@@ -217,9 +217,9 @@ describe('UUID containment is a field decision (#266)', () => {
   it('does not treat a span that reaches outside the uuid as inside', () => {
     const uuidStart = text.indexOf(uuid)
     expect(insideUuidIdentifier(text, uuidStart - 2, uuidStart + 6)).toBe(false)
-    expect(insideUuidIdentifier(text, uuidStart + uuid.length - 4, uuidStart + uuid.length + 2)).toBe(
-      false
-    )
+    expect(
+      insideUuidIdentifier(text, uuidStart + uuid.length - 4, uuidStart + uuid.length + 2)
+    ).toBe(false)
   })
 
   it('does not treat the same digits outside a uuid as inside', () => {
@@ -229,5 +229,31 @@ describe('UUID containment is a field decision (#266)', () => {
   it('keeps detectPhi reporting the shape inside a uuid', () => {
     const spans = detectPhi(`artifact_id: ${uuid}`)
     expect(spans.map((span) => span.category)).toContain('MY_NUMBER')
+  })
+})
+
+describe('My Number check digit and context', () => {
+  const myNumbers = (text: string): string[] =>
+    detectPhi(text)
+      .filter((span) => span.category === 'MY_NUMBER' && isPatientMyNumber(text, span))
+      .map((span) => span.text)
+
+  it('keeps a labelled My Number even when the check digit is wrong', () => {
+    expect(myNumbers('マイナンバー：123456789012')).toEqual(['123456789012'])
+    expect(myNumbers('個人番号 111122223333')).toEqual(['111122223333'])
+  })
+
+  it('keeps a gold 資格確認 row whose checksum is invalid', () => {
+    expect(myNumbers('資格確認：8357 6310 5771')).toEqual(['8357 6310 5771'])
+  })
+
+  it('keeps a bare My Number whose check digit is valid', () => {
+    expect(myNumbers('110899100077')).toEqual(['110899100077'])
+  })
+
+  it('does not treat a bare 12-digit public identifier as a My Number', () => {
+    expect(myNumbers('406580686117')).toEqual([])
+    expect(myNumbers('pmid list 432651154320')).toEqual([])
+    expect(myNumbers('pmid: 432651154321')).toEqual([])
   })
 })

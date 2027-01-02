@@ -37,6 +37,7 @@ import {
   detectPhi,
   insideUuidIdentifier,
   isAggregateAgeRule,
+  isPatientMyNumber,
   type PhiCategory,
   type PhiSpan
 } from './detect'
@@ -438,7 +439,9 @@ function patientSpans(text: string): PhiBlockedSpan[] {
       PATIENT_PHI.has(span.category) &&
       // #170: a mean age or a "per N years" rate denominator is a group statistic, not a person's age.
       // Only those two rule ids qualify; every other age keeps blocking.
-      !isAggregateAgeRule(span.rule)
+      !isAggregateAgeRule(span.rule) &&
+      // Bare 12-digit public identifiers are not My Numbers unless the check digit or a label says so.
+      (span.category !== 'MY_NUMBER' || isPatientMyNumber(text, span))
   )
   return detected
     .filter((span) => !detected.some((other) => contained(span, other)))
@@ -940,6 +943,7 @@ async function guardProviderBodyImpl(
     return releaseModelText(body, projectId)
   }
   try {
+    parsed = omitToolResultImages(parsed)
     assertScannableModelValue(parsed)
     const texts = collectModelContentStrings(parsed)
     assertMachineMaySend(texts)
@@ -1093,6 +1097,124 @@ export async function releaseModelBoundValue<T>(value: T, projectId: string): Pr
   return JSON.parse(released) as T
 }
 
+// Public scientific connectors return registry metadata, not patient charts. Walking each short
+// field independently made `Prostate Cancer` a guessed name and `2018-06-01` a patient date, so
+// host.mcp refused the turn after the connector had already fetched the public record. Author
+// names, trial dates, journal abbreviations and page numbers stay in that public-metadata class.
+// Labelled patient text, phones, emails, addresses, chart numbers and real My Numbers still take
+// the strict release path, so a connector result that actually contains a patient record is not
+// sent through.
+const PUBLIC_METADATA_NAME_FIELDS = new Set([
+  'authors',
+  'author',
+  'last_name',
+  'fore_name',
+  'initials',
+  'collective_name',
+  'title',
+  'brief_title',
+  'journal',
+  'iso_abbreviation',
+  'sponsor',
+  'collaborators',
+  'conditions',
+  'interventions',
+  'facility',
+  'source',
+  'citation'
+])
+const PUBLIC_METADATA_DATE_FIELDS = new Set([
+  'start_date',
+  'primary_completion_date',
+  'completion_date',
+  'publication_date',
+  'retrieved_at',
+  'updated',
+  'date',
+  'year',
+  'month',
+  'day'
+])
+const PUBLIC_METADATA_ID_FIELDS = new Set([
+  'pmid',
+  'pmc',
+  'doi',
+  'nct_id',
+  'id',
+  'pages',
+  'volume',
+  'issue',
+  'zip'
+])
+
+const fieldKeyOf = (field: string): string => {
+  const parts = field.split('.').filter(Boolean)
+  const last = parts[parts.length - 1] ?? ''
+  return last.replace(/\[\d+\]$/u, '')
+}
+
+const isPublicMetadataGuess = (field: string, span: PhiBlockedSpan): boolean => {
+  const key = fieldKeyOf(field)
+  if (
+    (span.category === 'PERSON_NAME' || span.category === 'PHYSICIAN_NAME') &&
+    (span.rule === 'guess-whole' ||
+      span.rule === 'guess-segment' ||
+      span.rule === 'latin-comma-pair') &&
+    (PUBLIC_METADATA_NAME_FIELDS.has(key) || /\[\d+\]$/u.test(field))
+  )
+    return true
+  if (
+    span.category === 'DATE' &&
+    span.rule === 'date-bare-iso' &&
+    PUBLIC_METADATA_DATE_FIELDS.has(key)
+  )
+    return true
+  if (
+    (span.rule === 'insurer-no-whole-6' || span.rule === 'insurer-no-whole-8') &&
+    PUBLIC_METADATA_ID_FIELDS.has(key)
+  )
+    return true
+  return false
+}
+
+const collectPublicScientificStrings = (
+  value: unknown,
+  field: string,
+  out: Array<{ text: string; field: string }>
+): void => {
+  if (typeof value === 'string') {
+    out.push({ text: value, field: field || 'body' })
+    return
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => collectPublicScientificStrings(item, `${field}[${index}]`, out))
+    return
+  }
+  if (value && typeof value === 'object') {
+    for (const [key, child] of Object.entries(value)) {
+      const label = SAFE_FIELD_KEY.test(key) ? key : '[key]'
+      collectPublicScientificStrings(child, field ? `${field}.${label}` : label, out)
+    }
+  }
+}
+
+export function publicScientificResultHasPatientPhi(value: unknown): boolean {
+  const texts: Array<{ text: string; field: string }> = []
+  collectPublicScientificStrings(value, '', texts)
+  for (const { text, field } of texts) {
+    const hits = patientSpans(text).filter((span) => !isPublicMetadataGuess(field, span))
+    if (hits.length > 0) return true
+  }
+  return false
+}
+
+/** Agent-facing public connector records: keep public metadata, still refuse real patient PHI. */
+export async function releasePublicScientificResult<T>(value: T, projectId: string): Promise<T> {
+  await assertModelBoundTextReleased('', projectId)
+  if (publicScientificResultHasPatientPhi(value)) return releaseModelBoundValue(value, projectId)
+  return value
+}
+
 export async function checkConnectorQueryArgs(args: Record<string, unknown>): Promise<void> {
   refuseConnectorQueryArgs(args)
   // A model-release preview must never approve a masked query while the connector sends its
@@ -1218,6 +1340,39 @@ const OPAQUE_CONTENT_TYPES = new Set([
   'video'
 ])
 
+const TOOL_IMAGE_PLACEHOLDER =
+  '[tool image omitted: the image stays on this machine and is not sent]'
+
+const isOpaqueImagePart = (value: unknown): boolean => {
+  if (!value || typeof value !== 'object') return false
+  const record = value as Record<string, unknown>
+  return (
+    record.type === 'input_image' ||
+    record.type === 'image' ||
+    record.type === 'image_url' ||
+    record.type === 'output_image'
+  )
+}
+
+// Tool-result images cannot be checked as text. Replacing them with a local placeholder keeps the
+// follow-up turn scannable and fail-closed: the pixels never leave the machine. User-message images
+// stay opaque and are still refused.
+function omitToolResultImages(value: unknown, inToolResult = false): unknown {
+  if (Array.isArray(value)) return value.map((item) => omitToolResultImages(item, inToolResult))
+  if (!value || typeof value !== 'object') return value
+  const record = value as Record<string, unknown>
+  const toolResult =
+    inToolResult || record.type === 'function_call_output' || record.type === 'tool_result'
+  if (toolResult && isOpaqueImagePart(record)) {
+    return { type: 'input_text', text: TOOL_IMAGE_PLACEHOLDER }
+  }
+  const next: Record<string, unknown> = {}
+  for (const [key, child] of Object.entries(record)) {
+    next[key] = omitToolResultImages(child, toolResult)
+  }
+  return next
+}
+
 /** Opaque bytes, remote media and file references cannot be checked as text. */
 export function assertScannableModelValue(value: unknown): void {
   if (typeof value === 'string' && /^data:/iu.test(value))
@@ -1322,7 +1477,7 @@ async function releaseContentValue(
       agentReserved || machineToolField
         ? {
             ...(agentReserved ? { keepUnlabeledInsuredIds: true } : {}),
-            ...(machineToolField ? { keepUuidIdentifiers: true } : {})
+            ...(machineToolField ? { keepUuidIdentifiers: true, keepBareIsoDates: true } : {})
           }
         : undefined
     const result = await releaseThroughInstalledGate(value, projectId, options)
@@ -1351,7 +1506,13 @@ async function releaseContentValue(
         continue
       }
       const childReserved = agentReserved || AGENT_RESERVED_KEY.test(key)
-      const releasedKey = await releaseContentValue(key, projectId, collectors, childReserved, field)
+      const releasedKey = await releaseContentValue(
+        key,
+        projectId,
+        collectors,
+        childReserved,
+        field
+      )
       defineReleasedKey(
         next,
         typeof releasedKey === 'string' ? releasedKey : key,

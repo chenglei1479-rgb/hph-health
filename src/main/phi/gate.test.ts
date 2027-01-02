@@ -409,7 +409,7 @@ describe('PHI gate scan scope', () => {
         })
       }
       const sent = fetchImpl.mock.calls.map(
-        (call) => JSON.parse((call[1] as RequestInit).body as string) as Record<string, any>
+        (call) => JSON.parse((call[1] as RequestInit).body as string) as Record<string, unknown>
       )
       // Rewriting a provider's own token voids the reasoning state it checks on the way back.
       expect(sent[0]?.input[0].encrypted_content).toBe(opaqueToken)
@@ -991,7 +991,8 @@ describe('release-only shape rules (#264)', () => {
   // make the byte-identity assertions below hold for the wrong reason.
   // A fixed vault key: the date shift is HMAC-derived from it, so the released bytes below can be
   // pinned as literals instead of compared against a second run of the same function.
-  const newStore = () => createMemoryPhiVault({ key: Buffer.alloc(32, 7) }).store('release-only')
+  const newStore = (): ReturnType<ReturnType<typeof createMemoryPhiVault>['store']> =>
+    createMemoryPhiVault({ key: Buffer.alloc(32, 7) }).store('release-only')
   const installMaskingGate = (store = newStore()): void => {
     installPhiGate({
       release: (text) => deidentify(text, store),
@@ -1396,10 +1397,10 @@ describe('UUID identifiers are scoped to machine tool fields (#266)', () => {
     try {
       await fetchProviderRequest(fetchImpl, 'https://gateway.invalid/v1/responses', {
         method: 'POST',
-        body: userBody('識別子 406580686117 の件')
+        body: userBody('識別子 110899100077 の件')
       })
       const sent = (fetchImpl.mock.calls[0]?.[1] as RequestInit).body as string
-      expect(sent).not.toContain('406580686117')
+      expect(sent).not.toContain('110899100077')
     } finally {
       installIdentityGate()
     }
@@ -1566,6 +1567,146 @@ describe('UUID identifiers are scoped to machine tool fields (#266)', () => {
           body
         })
       ).rejects.toMatchObject({ code: PHI_BLOCK_CODE })
+      expect(fetchImpl).not.toHaveBeenCalled()
+    } finally {
+      installIdentityGate()
+    }
+  })
+
+  it('still blocks a bare My Number with a valid check digit in user text', async () => {
+    installMachineApproval(() => false)
+    installPhiGate(createVaultBackedGate(createMemoryPhiVault()))
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{}'))
+    try {
+      await expect(
+        fetchProviderRequest(fetchImpl, 'https://gateway.invalid/v1/responses', {
+          method: 'POST',
+          body: userBody('番号 110899100077')
+        })
+      ).rejects.toMatchObject({ code: PHI_BLOCK_CODE })
+      expect(fetchImpl).not.toHaveBeenCalled()
+    } finally {
+      installIdentityGate()
+    }
+  })
+
+  it('sends public clinical-trial tool output that only contains registry metadata', async () => {
+    installMachineApproval(() => false)
+    installPhiGate(createVaultBackedGate(createMemoryPhiVault()))
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{}'))
+    const body = JSON.stringify({
+      model: 'grok-4.7',
+      input: [
+        {
+          type: 'function_call_output',
+          call_id: 'call_ct',
+          output: JSON.stringify({
+            trials: [
+              {
+                nct_id: 'NCT03040791',
+                conditions: ['Prostate Cancer'],
+                sponsor: 'Tang-Du Hospital',
+                start_date: '2018-06-01'
+              }
+            ]
+          })
+        }
+      ]
+    })
+    try {
+      await fetchProviderRequest(fetchImpl, 'https://api.x.ai/v1/responses', {
+        method: 'POST',
+        body
+      })
+      expect(fetchImpl).toHaveBeenCalledOnce()
+    } finally {
+      installIdentityGate()
+    }
+  })
+
+  it('sends a notebook chart follow-up and keeps run timestamps unchanged', async () => {
+    installMachineApproval(() => false)
+    installPhiGate(createVaultBackedGate(createMemoryPhiVault()))
+    const confirm = vi.fn(async () => ({ confirmed: true }))
+    installPhiConfirmer(confirm)
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{}'))
+    const output = JSON.stringify({
+      runId: 'notebook-run-1798854040756-1',
+      cellId: 'cell-1f2e3d4c-aaaa-4bbb-8ccc-ddddeeeeffff',
+      status: 'completed',
+      startedAt: '2027-01-02T01:27:00.000Z',
+      endedAt: '2027-01-02T01:27:00.196Z',
+      stdout: 'saved: fictional_bar_chart.png\n',
+      workingFiles: [{ relativePath: 'fictional_bar_chart.png', kind: 'created', size: 18432 }]
+    })
+    const body = JSON.stringify({
+      model: 'grok-4.7',
+      input: [{ type: 'function_call_output', call_id: 'call_nb', output }]
+    })
+    try {
+      await fetchProviderRequest(fetchImpl, 'https://api.x.ai/v1/responses', {
+        method: 'POST',
+        body
+      })
+      expect(fetchImpl).toHaveBeenCalledOnce()
+      const sent = JSON.parse((fetchImpl.mock.calls[0]?.[1] as RequestInit).body as string)
+      expect(sent.input[0].output).toContain('2027-01-02T01:27:00.000Z')
+      expect(confirm).not.toHaveBeenCalled()
+    } finally {
+      installPhiConfirmer(null)
+      installIdentityGate()
+    }
+  })
+
+  it('omits a notebook chart image from the model request without sending pixels', async () => {
+    installMachineApproval(() => false)
+    installPhiGate(createVaultBackedGate(createMemoryPhiVault()))
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{}'))
+    const png =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='
+    const body = JSON.stringify({
+      model: 'grok-4.7',
+      input: [
+        {
+          type: 'function_call_output',
+          call_id: 'call_nb',
+          output: [
+            {
+              type: 'input_text',
+              text: '{"status":"completed","stdout":"saved: fictional_bar_chart.png"}'
+            },
+            { type: 'input_image', image_url: `data:image/png;base64,${png}`, detail: 'high' }
+          ]
+        }
+      ]
+    })
+    try {
+      await fetchProviderRequest(fetchImpl, 'https://api.x.ai/v1/responses', {
+        method: 'POST',
+        body
+      })
+      expect(fetchImpl).toHaveBeenCalledOnce()
+      const sent = String((fetchImpl.mock.calls[0]?.[1] as RequestInit).body)
+      expect(sent).not.toContain(png)
+      expect(sent).toContain('tool image omitted')
+    } finally {
+      installIdentityGate()
+    }
+  })
+
+  it('still refuses a user-message image that cannot be checked as text', async () => {
+    installMachineApproval(() => false)
+    installPhiGate(createVaultBackedGate(createMemoryPhiVault()))
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{}'))
+    try {
+      await expect(
+        fetchProviderRequest(fetchImpl, 'https://api.x.ai/v1/responses', {
+          method: 'POST',
+          body: JSON.stringify({
+            input: [{ type: 'input_image', image_url: 'data:image/png;base64,fiction' }]
+          })
+        })
+      ).rejects.toThrow(/attachment|checked/)
       expect(fetchImpl).not.toHaveBeenCalled()
     } finally {
       installIdentityGate()

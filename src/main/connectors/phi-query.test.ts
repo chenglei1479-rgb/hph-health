@@ -144,6 +144,90 @@ describe('agent-facing connector results', () => {
       service.call('pubmed', 'search_articles', { query: 'immune checkpoint' }, agent)
     ).resolves.toMatchObject({ count: 1 })
   })
+  it('returns public clinical-trial metadata on an unapproved machine', async () => {
+    installMachineApproval(() => false)
+    const tool = {
+      ...search,
+      id: 'search_trials',
+      connector: 'clinical-trials',
+      run: vi.fn(async () => ({
+        trials: [
+          {
+            nct_id: 'NCT03040791',
+            conditions: ['Prostate Cancer'],
+            sponsor: 'Tang-Du Hospital',
+            start_date: '2018-06-01'
+          }
+        ]
+      }))
+    }
+    const service = new ConnectorService({
+      registry: createConnectorRegistry([tool]),
+      getConnectors: () => ({ enabledIds: [], autoAllowIds: ['clinical-trials'] }),
+      resolveApiKey: () => undefined
+    })
+    await expect(
+      service.call('clinical-trials', 'search_trials', { query: 'prostate cancer' }, agent)
+    ).resolves.toMatchObject({
+      trials: [
+        { conditions: ['Prostate Cancer'], sponsor: 'Tang-Du Hospital', start_date: '2018-06-01' }
+      ]
+    })
+  })
+  it('returns public literature metadata, including author names and a 12-digit page id', async () => {
+    installMachineApproval(() => false)
+    const tool = {
+      ...search,
+      id: 'get_article_metadata',
+      connector: 'pubmed',
+      run: vi.fn(async () => ({
+        articles: [
+          {
+            identifiers: { pmid: '43265115', doi: '10.1016/j.rmcr.2026.102572' },
+            title: 'Conversion surgery after immune checkpoint inhibitor therapy',
+            authors: [{ last_name: 'Noda', fore_name: 'Kento' }, '河上 裕'],
+            journal: {
+              title: 'Respiratory medicine case reports',
+              iso_abbreviation: 'Respir Med Case Rep'
+            },
+            citation: { volume: '65', pages: '102572' },
+            publication_date: { year: '2027', month: '01', day: '01' }
+          }
+        ]
+      }))
+    }
+    const service = new ConnectorService({
+      registry: createConnectorRegistry([tool]),
+      getConnectors: () => ({ enabledIds: [], autoAllowIds: ['pubmed'] }),
+      resolveApiKey: () => undefined
+    })
+    const result = (await service.call(
+      'pubmed',
+      'get_article_metadata',
+      { query: 'immune checkpoint' },
+      agent
+    )) as { articles: Array<{ authors: unknown; citation: { pages: string } }> }
+    expect(result.articles[0]?.authors).toEqual([
+      { last_name: 'Noda', fore_name: 'Kento' },
+      '河上 裕'
+    ])
+    expect(result.articles[0]?.citation.pages).toBe('102572')
+  })
+  it('still refuses a public connector result that contains a fictional patient record', async () => {
+    installMachineApproval(() => false)
+    const tool = {
+      ...search,
+      run: vi.fn(async () => ({ records: [{ title: fixturePhi }] }))
+    }
+    const service = new ConnectorService({
+      registry: createConnectorRegistry([tool]),
+      getConnectors: () => ({ enabledIds: [], autoAllowIds: ['japan-research'] }),
+      resolveApiKey: () => undefined
+    })
+    await expect(
+      service.call('japan-research', search.id, { query: 'lung' }, agent)
+    ).rejects.toThrow(/PHI-BLOCK-01|患者/)
+  })
   it.each(['jrct', 'umin'])(
     'returns only non-personal %s CSV columns to the model',
     async (source) => {
