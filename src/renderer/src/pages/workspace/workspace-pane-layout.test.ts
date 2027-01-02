@@ -87,4 +87,18 @@ describe('workspace pane layout', () => {
       'className="relative flex h-full min-w-0 flex-col overflow-hidden bg-bg-10 p-[6px] pl-4 max-md:p-0"'
     )
   })
+
+  it('drops the 144px closed-preview bottom pad at 1280px so the composer is not clipped', () => {
+    const workspacePageSource = readWorkspaceSource('WorkspacePage.tsx')
+
+    // At 1280px the new-conversation composer sits left of the corner utility buttons, so
+    // that closed-preview state drops the 144px pad. Active sessions keep the pad because
+    // their bottom-docked composer would otherwise sit under those buttons. Narrower
+    // desktop widths still reserve the clearance.
+    expect(workspacePageSource).toContain("? 'md:pb-36'")
+    expect(workspacePageSource).toContain(": 'md:pb-36 xl:pb-0'")
+    expect(workspacePageSource).toContain('activeSession')
+    expect(workspacePageSource).not.toContain("isPreviewPanelCollapsed ? 'md:pb-36' : ''")
+    expect(workspacePageSource).not.toContain("isPreviewPanelCollapsed ? 'md:pb-36 xl:pb-0' : ''")
+  })
 })
