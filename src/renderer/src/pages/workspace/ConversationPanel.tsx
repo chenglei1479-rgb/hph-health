@@ -34,7 +34,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { ResizablePanel } from '@/components/ui/resizable'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { sessionPackageImportAvailable } from '@/lib/session-package-capabilities'
 import { cn } from '@/lib/utils'
@@ -1488,7 +1487,7 @@ const ConversationPanel = ({
   }
 
   return (
-    <ResizablePanel id="main-content" defaultSize="60%" minSize="30%">
+    <div id="main-content" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <ProjectPackageDropZone
         projectId={sessionImport?.projectId ?? ''}
         projectName={sessionImport?.projectName ?? t('Project')}
@@ -3484,7 +3483,7 @@ const ConversationPanel = ({
           onOpenChange={setIsContextWindowOpen}
         />
       </ProjectPackageDropZone>
-    </ResizablePanel>
+    </div>
   )
 }
 

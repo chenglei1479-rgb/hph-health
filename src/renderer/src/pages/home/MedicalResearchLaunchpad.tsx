@@ -173,7 +173,7 @@ const MedicalResearchLaunchpad = ({
 
   return (
     <section
-      className="mt-3 flex w-full min-w-0 flex-col gap-3"
+      className="mt-2 flex w-full min-w-0 flex-col gap-2"
       aria-label={t('Medical research workflows')}
     >
       <div className={cn(homeCardClassName, 'flex flex-col gap-2 p-3')}>
@@ -216,7 +216,7 @@ const MedicalResearchLaunchpad = ({
       <section
         data-testid="entry-step-2"
         aria-label={t('Choose where to begin')}
-        className="flex w-full min-w-0 flex-col gap-3"
+        className="flex w-full min-w-0 flex-col gap-2"
       >
         <div className="flex flex-col gap-1">
           <p className={homeMutedClassName}>

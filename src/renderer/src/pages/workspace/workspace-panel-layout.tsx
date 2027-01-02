@@ -676,7 +676,7 @@ const WorkspacePanelLayout = ({
           <ResizablePanel
             id="center-panel"
             minSize={`${CHAT_PANEL_MIN_WIDTH_PX}px`}
-            className="min-h-0 min-w-0"
+            className="flex h-full min-h-0 min-w-0 flex-col"
           >
             {renderConversation({
               isPreviewPanelCollapsed: preview.state === 'collapsed',

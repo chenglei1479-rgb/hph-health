@@ -711,7 +711,7 @@ const HomePage = ({
   return (
     <TooltipProvider>
       <main className="h-svh overflow-y-auto bg-bg-10 text-text-000">
-        <div className="mx-auto w-full max-w-[1080px] px-4 py-4 pb-10 sm:px-8">
+        <div className="mx-auto w-full max-w-[1080px] px-4 pt-3 pb-10 sm:px-8">
           <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -849,7 +849,7 @@ const HomePage = ({
             <section
               data-testid="demo-mode-notice"
               aria-label={t('Demo mode')}
-              className="mt-3 flex flex-col gap-2 rounded-xl border border-status-warning-foreground/40 bg-status-warning-surface p-3 text-sm sm:flex-row sm:items-center"
+              className="mt-2 flex flex-col gap-2 rounded-xl border border-status-warning-foreground/40 bg-status-warning-surface p-3 text-sm sm:flex-row sm:items-center"
             >
               <span className="inline-flex shrink-0 items-center gap-2 font-semibold text-text-000">
                 <CircleAlert className="size-4" strokeWidth={2} aria-hidden="true" />

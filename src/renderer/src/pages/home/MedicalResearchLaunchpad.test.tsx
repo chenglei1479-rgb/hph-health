@@ -69,6 +69,9 @@ it('shows three primary entries in order and keeps the research-step entries beh
     const sample = host.querySelector('[data-testid="open-fictional-sample"]')
     expect(seniorHeading?.textContent).toBe('Review and collaboration')
     expect(seniorHeading?.className).toContain('text-xs')
+    expect(host.querySelector('section')?.className).toContain('mt-2')
+    expect(host.querySelector('section')?.className).toContain('gap-2')
+    expect(step2?.className).toContain('gap-2')
     expect(seniorEntries?.previousElementSibling).toBe(seniorHeading)
     expect(
       Boolean(

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -11,6 +14,9 @@ import {
   readPersistedSidebarWidthPx,
   restoreSidebarWidthPx
 } from './workspace-pane-layout'
+
+const readWorkspaceSource = (fileName: string): string =>
+  readFileSync(resolve(__dirname, fileName), 'utf8')
 
 describe('workspace pane layout', () => {
   it('clamps a corrupted 908px sidebar restore when the right pane is closed', () => {
@@ -60,5 +66,25 @@ describe('workspace pane layout', () => {
     expect(panes.previewWidthPx).toBeLessThan(649)
     expect(panes.chatWidthPx).toBeGreaterThanOrEqual(480)
     expect(panes.sidebarWidthPx + panes.chatWidthPx + panes.previewWidthPx).toBe(1280)
+  })
+
+  it('keeps the center chat column and main-content on a full-height flex chain', () => {
+    const panelLayoutSource = readWorkspaceSource('workspace-panel-layout.tsx')
+    const workspacePageSource = readWorkspaceSource('WorkspacePage.tsx')
+    const conversationPanelSource = readWorkspaceSource('ConversationPanel.tsx')
+
+    expect(panelLayoutSource).toContain('id="center-panel"')
+    expect(panelLayoutSource).toContain('className="flex h-full min-h-0 min-w-0 flex-col"')
+    expect(workspacePageSource).toContain('flex h-full min-h-0 min-w-[360px] flex-1 flex-col')
+    expect(conversationPanelSource).toContain('id="main-content"')
+    expect(conversationPanelSource).toContain(
+      'className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"'
+    )
+    expect(conversationPanelSource).not.toContain(
+      '<ResizablePanel id="main-content" defaultSize="60%" minSize="30%">'
+    )
+    expect(conversationPanelSource).toContain(
+      'className="relative flex h-full min-w-0 flex-col overflow-hidden bg-bg-10 p-[6px] pl-4 max-md:p-0"'
+    )
   })
 })
