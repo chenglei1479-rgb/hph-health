@@ -44,7 +44,10 @@ import type {
   AcpPromptSessionInteractionScope,
   AcpSessionInteractionOwner
 } from './session-interaction-owner'
-import type { AcpSessionToolingAvailability } from './session-presentation-policy'
+import {
+  AcpSessionPresentationPolicy,
+  type AcpSessionToolingAvailability
+} from './session-presentation-policy'
 import type { AcpSessionRegistry } from './session-registry'
 import type { AcpTurnSkillOwner, TurnSkillHandle } from './turn-skill-owner'
 
@@ -223,7 +226,10 @@ type AcpPromptTurnWorkflowOptions = Readonly<{
   finalization: AcpPromptTurnFinalization
   currentCwd: () => string
   resolveProjectId: (sessionId: string) => string
-  resolveProjectAgentContext?: (projectId: string) => Promise<string | undefined>
+  resolveProjectAgentContext?: (
+    projectId: string,
+    sessionId?: string
+  ) => Promise<string | undefined>
   prepareContinuationReplay: (
     request: AcpPromptRequest
   ) => Promise<AcpPromptRequest['resumeFallback']>
@@ -527,6 +533,24 @@ class AcpPromptTurnWorkflow {
       const backend = env.backend()
       const planContext =
         turn.plan.active ?? turn.plan.protectedPending ?? turn.plan.protectedRejected
+      const projectId = this.options.resolveProjectId(sessionId)
+      const resolvedAgentContext = this.options.resolveProjectAgentContext
+        ? await this.options.resolveProjectAgentContext(projectId, sessionId)
+        : undefined
+      const projectAgentContext = this.options.resolveProjectAgentContext
+        ? await this.options.resolveProjectAgentContext(projectId)
+        : undefined
+      const sessionWorkflowContext =
+        resolvedAgentContext && resolvedAgentContext !== projectAgentContext
+          ? resolvedAgentContext.startsWith(`${projectAgentContext ?? ''}\n\n`)
+            ? resolvedAgentContext.slice((projectAgentContext ?? '').length).trim()
+            : resolvedAgentContext
+          : undefined
+      const sessionWorkflowReminder =
+        sessionWorkflowContext &&
+        !(snapshot?.sessionSetupPromptPrefix ?? '').includes(sessionWorkflowContext)
+          ? new AcpSessionPresentationPolicy().projectAgentContext(sessionWorkflowContext)
+          : undefined
       prepared = await preparation.prepare({
         request: preparationRequest,
         classificationEnabled:
@@ -540,7 +564,7 @@ class AcpPromptTurnWorkflow {
         role: env.role?.(),
         specialistPrefix: snapshot?.specialistPrefix,
         sessionSetupPromptPrefix: snapshot?.sessionSetupPromptPrefix,
-        projectId: this.options.resolveProjectId(sessionId),
+        projectId,
         fallbackPromptMessageId: artifacts.promptMessageIdFor(artifact),
         bridgeSkillsAvailable: env.bridgeSkillsAvailable(),
         skillImportEnabled: env.skillImportEnabled(),
@@ -550,8 +574,13 @@ class AcpPromptTurnWorkflow {
         ...(planContext
           ? { protectedContext: formatPlanProtectedContext(planContext, turn.plan.source) }
           : {}),
-        ...(request.turnIntent === 'plan-first'
-          ? { turnPromptReminders: [PLAN_FIRST_TURN_PROMPT_REMINDER] }
+        ...(request.turnIntent === 'plan-first' || sessionWorkflowReminder
+          ? {
+              turnPromptReminders: [
+                ...(request.turnIntent === 'plan-first' ? [PLAN_FIRST_TURN_PROMPT_REMINDER] : []),
+                ...(sessionWorkflowReminder ? [sessionWorkflowReminder] : [])
+              ]
+            }
           : {}),
         signal: interaction.signal,
         isCurrent: () => this.isCurrent(turn),
@@ -583,11 +612,8 @@ class AcpPromptTurnWorkflow {
       let mentorPack =
         isMentorDiscussionPack(promptSnapshot?.sessionSetupPromptPrefix) ||
         isMentorDiscussionPack(readyPrepared.promptPrefix)
-      if (!mentorPack && this.options.resolveProjectAgentContext) {
-        const agentContext = await this.options.resolveProjectAgentContext(
-          this.options.resolveProjectId(sessionId)
-        )
-        mentorPack = isMentorDiscussionPack(agentContext)
+      if (!mentorPack) {
+        mentorPack = isMentorDiscussionPack(resolvedAgentContext)
       }
       let providerContent = readyPrepared.content
       let resumeAccepted: (() => Promise<void>) | undefined

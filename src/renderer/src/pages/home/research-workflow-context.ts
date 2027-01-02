@@ -5,9 +5,14 @@
 const MODE_LINE =
   /^(?:Workflow mode: analysis|Package mode: (?:mentor-pack|consultation-pack|writing-pack))$/gm
 
+const INTERNAL_SKILL_LINE = /^.*research-deliverables.*$/gim
+const PIPELINE_TOKEN = /Answer → Evidence → Data → Code → Result/g
+
 export const visibleAgentContext = (agentContext: string): string =>
   agentContext
     .replace(MODE_LINE, '')
+    .replace(INTERNAL_SKILL_LINE, '')
+    .replace(PIPELINE_TOKEN, 'traceable answer, evidence, data, code, and result records')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 

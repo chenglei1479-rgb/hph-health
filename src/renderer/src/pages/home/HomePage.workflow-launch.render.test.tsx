@@ -125,6 +125,8 @@ it('opens the new-project modal from a workflow entry when the topic box is empt
   expect(dialog.textContent).not.toContain('Package mode:')
   expect(dialog.textContent).not.toContain('β／種期間中')
   expect(dialog.textContent).not.toContain('ベースリオ')
+  expect(dialog.textContent).not.toContain('research-deliverables')
+  expect(dialog.textContent).not.toContain('Answer → Evidence → Data → Code → Result')
 })
 
 it('reuses the matching project instead of creating a second empty project for the same topic', async () => {
@@ -149,15 +151,14 @@ it('reuses the matching project instead of creating a second empty project for t
   )
 
   expect(createProject).not.toHaveBeenCalled()
-  expect(updateProject).toHaveBeenCalled()
-  expect(updateProject.mock.calls[0]?.[0]).toMatchObject({ id: existing.id })
-  expect(String(updateProject.mock.calls[0]?.[0]?.agentContext)).toContain(
-    'Package mode: writing-pack'
-  )
+  expect(updateProject).not.toHaveBeenCalled()
   expect(startResearchConversation).toHaveBeenCalledWith(
     existing.id,
-    expect.stringContaining(topic)
+    expect.stringContaining(topic),
+    expect.stringContaining('Package mode: writing-pack')
   )
+  expect(useProjectStore.getState().projects[0]?.agentContext).toBe(existing.agentContext)
+  expect(useProjectStore.getState().projects[0]?.description).toBe(existing.description)
   expect(useProjectStore.getState().projects).toHaveLength(1)
   expect(within(document.body).queryByRole('dialog', { name: '新しいプロジェクト' })).toBeNull()
 })
@@ -191,16 +192,62 @@ it('creates one project from the first workflow click and reuses it for later en
   await act(async () => within(dialog).getByRole('button', { name: 'プロジェクトを作成' }).click())
 
   expect(createProject).toHaveBeenCalledOnce()
-  expect(String(createProject.mock.calls[0]?.[0]?.agentContext)).toContain(
+  expect(String(createProject.mock.calls[0]?.[0]?.agentContext ?? '')).not.toContain(
     'Workflow mode: analysis'
   )
-  expect(startResearchConversation).toHaveBeenCalledWith(created.id, expect.stringContaining(topic))
+  expect(String(createProject.mock.calls[0]?.[0]?.agentContext ?? '')).not.toContain(
+    'research-deliverables'
+  )
+  expect(startResearchConversation).toHaveBeenCalledWith(
+    created.id,
+    expect.stringContaining(topic),
+    expect.stringContaining('Workflow mode: analysis')
+  )
 
   await act(async () =>
     container.querySelector<HTMLButtonElement>('[data-testid="home-entry-mentor-prep"]')!.click()
   )
 
   expect(createProject).toHaveBeenCalledOnce()
-  expect(updateProject).toHaveBeenCalled()
+  expect(updateProject).not.toHaveBeenCalled()
+  expect(startResearchConversation).toHaveBeenLastCalledWith(
+    created.id,
+    expect.stringContaining(topic),
+    expect.stringContaining('Package mode: mentor-pack')
+  )
   expect(useProjectStore.getState().projects.filter((item) => item.name === topic)).toHaveLength(1)
+})
+
+it('does not append conflicting workflow instructions when the same topic is reused', async () => {
+  const existing = project({
+    description: '術後感染の予測',
+    agentContext: 'Keep the cohort fictional.'
+  })
+  listProjects.mockResolvedValue([existing])
+  useProjectStore.setState({
+    ...createInitialProjectState(),
+    isLoaded: true,
+    projects: [existing]
+  })
+
+  await renderHome()
+  await fillTheme(topic)
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('[data-testid="home-entry-analyze-data"]')!.click()
+  )
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('[data-testid="home-entry-mentor-prep"]')!.click()
+  )
+
+  expect(updateProject).not.toHaveBeenCalled()
+  expect(useProjectStore.getState().projects[0]).toMatchObject({
+    description: '術後感染の予測',
+    agentContext: 'Keep the cohort fictional.'
+  })
+  expect(startResearchConversation.mock.calls[0]?.[2]).toContain('Workflow mode: analysis')
+  expect(startResearchConversation.mock.calls[0]?.[2]).not.toContain(
+    '患者表は読み込まないでください'
+  )
+  expect(startResearchConversation.mock.calls[1]?.[2]).toContain('Package mode: mentor-pack')
+  expect(startResearchConversation.mock.calls[1]?.[2]).not.toContain('Workflow mode: analysis')
 })

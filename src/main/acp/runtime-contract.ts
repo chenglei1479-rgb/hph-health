@@ -280,8 +280,13 @@ export type AcpRuntimeOptions = {
   // eligible for a Specialist.
   resolveSpecialistSkills?: (specialistId: string) => Promise<EffectiveSpecialistSkills>
   // Resolves the project's Agent Context (a system prompt append) at session setup time. The ACP
-  // projectId carries the Project id. Returns undefined when absent or on lookup failure.
-  resolveProjectAgentContext?: (projectId: string) => Promise<string | undefined>
+  // projectId carries the Project id. When a Session id is supplied, that Session's workflow
+  // instructions are appended so home-entry prompts stay session-scoped. Returns undefined when
+  // absent or on lookup failure.
+  resolveProjectAgentContext?: (
+    projectId: string,
+    sessionId?: string
+  ) => Promise<string | undefined>
   // Reads the Session authority's current Compute execution targets at each Turn. The ids are used
   // only to decide whether the fixed execution directive applies; host inventory stays in the
   // runtime host.compute discovery seam.

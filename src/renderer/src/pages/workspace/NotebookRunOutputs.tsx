@@ -13,7 +13,7 @@ import { NotebookFolderAccessNotice } from './NotebookFolderAccessNotice'
 // render as styled spans (terminal-like) rather than raw escape characters.
 
 export const notebookOutputTextClassName =
-  'max-h-64 overflow-y-auto whitespace-pre-wrap rounded bg-bg-200 p-2 font-mono text-xs'
+  'max-h-64 overflow-auto whitespace-pre rounded bg-bg-200 p-2 font-mono text-xs'
 const figureImageClassName =
   'block h-auto max-h-[16rem] w-auto max-w-full rounded-lg border border-border-200 object-contain'
 

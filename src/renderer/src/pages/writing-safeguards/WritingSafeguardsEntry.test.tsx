@@ -147,7 +147,7 @@ describe('writing safeguards', () => {
     expect(updated).toBeInstanceOf(HTMLTextAreaElement)
     if (!(updated instanceof HTMLTextAreaElement)) return
     expect(updated.value).toContain(
-      '本研究では、【運営会社名（未設定）】よりベースリオの無償提供を受けた。'
+      '本研究では、【運営会社名（未設定）】よりBaselioの無償提供を受けた。'
     )
     expect(updated.value).toContain(
       'This study received Baselio free of charge from [Operating company name (not set)].'

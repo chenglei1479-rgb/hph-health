@@ -74,7 +74,10 @@ type AcpProviderSessionResumerDependencies = Readonly<{
   // The ACP projectId carries the Project id (see workspace-conversation-controller). Returns
   // undefined when the project has no Agent Context or the lookup fails; failures never block
   // session resume.
-  resolveProjectAgentContext?: (projectId: string) => Promise<string | undefined>
+  resolveProjectAgentContext?: (
+    projectId: string,
+    sessionId?: string
+  ) => Promise<string | undefined>
   updateCwd: (cwd: string) => void
   pushEvent: (event: ResumeEvent) => void
   emitState: () => void
@@ -463,7 +466,10 @@ export class AcpProviderSessionResumer {
       const existingAggregate = this.deps.registry.lookup(request.sessionId)?.aggregate
       let specialistBindingRevision = existingAggregate?.specialistBindingRevision() ?? 0
       let specialistId = request.specialistId ?? existingAggregate?.snapshot().specialistId
-      const projectContextAppend = await this.resolveProjectAgentContext(projectId)
+      const projectContextAppend = await this.resolveProjectAgentContext(
+        projectId,
+        request.sessionId
+      )
       const resolveSpecialistProjection = async (
         currentSpecialistId: string | undefined,
         currentBackend: AcpBackendGenerationView
@@ -684,9 +690,12 @@ export class AcpProviderSessionResumer {
     }
   }
 
-  private async resolveProjectAgentContext(projectId: string): Promise<string | undefined> {
+  private async resolveProjectAgentContext(
+    projectId: string,
+    sessionId?: string
+  ): Promise<string | undefined> {
     if (!this.deps.resolveProjectAgentContext) return undefined
-    const context = await this.deps.resolveProjectAgentContext(projectId)
+    const context = await this.deps.resolveProjectAgentContext(projectId, sessionId)
     return this.presentation.projectAgentContext(context)
   }
 

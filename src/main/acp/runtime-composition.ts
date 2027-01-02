@@ -93,14 +93,28 @@ const MAX_LITERATURE_CITATION_DOCUMENT_BYTES = 64 * 1024 * 1024
 // projectId carries the Project id; unknown ids (e.g. the DEFAULT_ARTIFACT_PROJECT_ID fallback
 // namespace) and blank contexts yield undefined. Lookup failures stay fatal so a Session cannot
 // silently start without a configured policy boundary.
-const createProjectAgentContextResolver = (repository: {
-  get: (id: string) => Promise<{ agentContext?: string } | null>
-}): ((projectId: string) => Promise<string | undefined>) => {
-  return async (projectId) => {
+const createProjectAgentContextResolver = (
+  repository: {
+    get: (id: string) => Promise<{ agentContext?: string } | null>
+  },
+  loadSessionWorkflowContext?: (projectId: string, sessionId: string) => Promise<string | undefined>
+): ((projectId: string, sessionId?: string) => Promise<string | undefined>) => {
+  return async (projectId, sessionId) => {
     try {
       const project = await repository.get(projectId)
-      const context = project?.agentContext?.trim()
-      return context ? context : undefined
+      const projectContext = project?.agentContext?.trim()
+      let sessionContext: string | undefined
+      if (sessionId && loadSessionWorkflowContext) {
+        try {
+          sessionContext = (await loadSessionWorkflowContext(projectId, sessionId))?.trim()
+        } catch (error) {
+          // A brand-new Session may not be durable yet. Keep the project context and let the
+          // first prompt reminder carry workflow instructions once the seed is saved.
+          log.warn('session workflow context lookup failed', errorLogFields(error))
+        }
+      }
+      const combined = [projectContext, sessionContext].filter(Boolean).join('\n\n')
+      return combined ? combined : undefined
     } catch (error) {
       log.warn('project Agent Context lookup failed', errorLogFields(error))
       throw new Error(
@@ -1023,7 +1037,22 @@ const createAcpRuntime = ({
               }
             }
           : undefined,
-        resolveProjectAgentContext: createProjectAgentContextResolver(projectRepository),
+        resolveProjectAgentContext: createProjectAgentContextResolver(
+          projectRepository,
+          sessionPersistenceCoordinator
+            ? async (projectId, sessionId) => {
+                try {
+                  const session = await sessionPersistenceCoordinator.loadSessionForContinuation(
+                    projectId,
+                    sessionId
+                  )
+                  return session.workflowContext
+                } catch {
+                  return undefined
+                }
+              }
+            : undefined
+        ),
         ...(resolveComputeExecutionTargetIds ? { resolveComputeExecutionTargetIds } : {})
       }
       const baseOwners = composeAcpRuntimeBaseOwners(runtimeOptions)

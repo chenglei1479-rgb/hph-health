@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ErrorNotice } from '@/components/error-notice'
 import { useProjectStore } from '@/stores/project-store'
+import { useSessionStore } from '@/stores/session-store'
 import { EthicsWritingNotice } from '@/pages/writing-safeguards/EthicsWritingNotice'
 import {
   isConsultationPack,
@@ -116,9 +117,15 @@ export const SchemaNotebookEntry = ({ projectId }: { projectId: string }): React
     const copy = importFailureCopy(text)
     return copy ? t(copy.key, copy.params) : text
   }
-  const agentContext = useProjectStore(
+  const projectAgentContext = useProjectStore(
     (state) => state.projects.find((project) => project.id === projectId)?.agentContext
   )
+  const sessionWorkflowContext = useSessionStore((state) => {
+    const selected = state.sessions.find((session) => session.id === state.selectedSessionId)
+    if (selected?.projectId === projectId) return selected.workflowContext
+    return state.sessions.find((session) => session.projectId === projectId)?.workflowContext
+  })
+  const agentContext = [projectAgentContext, sessionWorkflowContext].filter(Boolean).join('\n\n')
   const mentorPack = isMentorDiscussionPack(agentContext)
   const consultationPack = isConsultationPack(agentContext)
   const [approvalNumber, setApprovalNumber] = useState('')

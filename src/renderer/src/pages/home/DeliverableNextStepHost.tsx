@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useNavigationStore } from '@/stores/navigation-store'
 import { useProjectStore } from '@/stores/project-store'
+import { useSessionStore } from '@/stores/session-store'
 import {
   deliveredPackId,
   nextStepAfter,
@@ -29,11 +30,15 @@ export const DeliverableNextStepHost = ({
   session?: DeliverableSession
 }): React.JSX.Element | null => {
   const { t } = useTranslation()
-  const agentContext = useProjectStore((state) =>
+  const projectAgentContext = useProjectStore((state) =>
     session
       ? state.projects.find((project) => project.id === session.projectId)?.agentContext
       : undefined
   )
+  const sessionWorkflowContext = useSessionStore((state) =>
+    session ? state.sessions.find((item) => item.id === session.id)?.workflowContext : undefined
+  )
+  const agentContext = [projectAgentContext, sessionWorkflowContext].filter(Boolean).join('\n\n')
   const projectName = useProjectStore((state) =>
     session ? state.projects.find((project) => project.id === session.projectId)?.name : undefined
   )

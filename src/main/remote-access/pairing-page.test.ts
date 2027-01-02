@@ -149,7 +149,7 @@ describe('Pairing page recovery', () => {
 
 it.each([
   ['en', 'Connect to Baselio', 'Approved. Opening Baselio…'],
-  ['ja', 'Baselio（ベースリオ）に接続', '承認されました。Baselio を開いています…'],
+  ['ja', 'Baselioに接続', '承認されました。Baselio を開いています…'],
   ['zh-Hans', '连接到 Baselio', '已批准。正在打开 Baselio…']
 ] as const)(
   'uses the selected %s application locale for Baselio pairing copy',

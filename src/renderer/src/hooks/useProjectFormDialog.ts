@@ -5,7 +5,6 @@ import type { Project } from '../../../shared/projects'
 import { useNavigationStore } from '@/stores/navigation-store'
 import { useProjectStore } from '@/stores/project-store'
 import {
-  mergeWorkflowInstructions,
   restoreWorkflowModeLines,
   visibleAgentContext
 } from '@/pages/home/research-workflow-context'
@@ -98,7 +97,11 @@ const useProjectFormDialog = (
       hiddenModeSource.current = storedContext
       reuseExistingName.current = initialValues.reuseExistingName === true
       setSampleTopic(initialValues.sampleTopic)
-      initialDraft.current = { name: '', description: '', agentContext: '' }
+      initialDraft.current = {
+        name: initialValues.name ?? '',
+        description: initialValues.description ?? '',
+        agentContext: visibleContext
+      }
       setDiscardConfirmationOpen(false)
       setConflictProject(undefined)
       setFormState({ mode: 'create' })
@@ -180,9 +183,8 @@ const useProjectFormDialog = (
             (project) => project.archivedAt === undefined && project.name.trim() === name
           )
         : undefined
-    const agentContext = reusable
-      ? mergeWorkflowInstructions(reusable.agentContext ?? '', restoredContext)
-      : restoredContext
+    const agentContext = reusable ? (reusable.agentContext ?? '') : restoredContext
+    const reusedDescription = reusable ? reusable.description : description
 
     setIsSubmitting(true)
     setFormError(undefined)
@@ -191,8 +193,8 @@ const useProjectFormDialog = (
     const request = reusable
       ? updateProject({
           id: reusable.id,
-          name,
-          description,
+          name: reusable.name,
+          description: reusedDescription,
           agentContext,
           expectedUpdatedAt: reusable.updatedAt
         })

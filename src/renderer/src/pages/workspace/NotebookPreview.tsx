@@ -1152,7 +1152,7 @@ const NotebookPreview = ({ item }: NotebookPreviewProps): React.JSX.Element => {
   const notebookCells = (
     <div
       ref={cellsViewportRef}
-      className="h-full min-h-0 overflow-y-auto overscroll-contain"
+      className="h-full min-h-0 overflow-auto overscroll-contain"
       data-testid="notebook-cells"
     >
       <div className="divide-y divide-border-100">

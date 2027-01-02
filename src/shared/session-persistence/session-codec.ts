@@ -235,6 +235,7 @@ export const sanitizeSession = (
   const agentModel = asString(session.agentModel)
   const agentConfiguration = sanitizeSessionAgentConfiguration(session.agentConfiguration)
   const description = asString(session.description)
+  const workflowContext = asString(session.workflowContext)?.trim()
   const sessionDetailsSource =
     session.sessionDetailsSource === 'fallback' ||
     session.sessionDetailsSource === 'generated' ||
@@ -366,6 +367,9 @@ export const sanitizeSession = (
   if (agentConfiguration) sanitized.agentConfiguration = agentConfiguration
   if (description !== undefined && description.length <= SESSION_DETAILS_DESCRIPTION_MAX_LENGTH) {
     sanitized.description = description
+  }
+  if (workflowContext && workflowContext.length <= 16_000) {
+    sanitized.workflowContext = workflowContext
   }
   if (sessionDetailsSource) sanitized.sessionDetailsSource = sessionDetailsSource
   // Restore the pin only from an explicit true so malformed or legacy files stay unpinned.

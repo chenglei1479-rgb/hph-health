@@ -738,8 +738,19 @@ export const createApplicationModules = async (
   const schemaNotebook = createSchemaNotebookService({
     directory: schemaNotebookDirectory,
     approvalLogPath: join(getUserDataPath(), 'phi-vault', 'machine-approval.jsonl'),
-    readAgentContext: async (projectId) =>
-      (await sessionPackages.projectRepository.get(projectId))?.agentContext
+    readAgentContext: async (projectId) => {
+      const projectContext = (await sessionPackages.projectRepository.get(projectId))?.agentContext
+      try {
+        const loaded = await sessionPackages.sessionRepository.loadProjectWithDiagnostics(projectId)
+        const sessionContext = loaded.sessions
+          .map((session) => session.workflowContext?.trim())
+          .filter((value): value is string => Boolean(value))
+          .join('\n\n')
+        return [projectContext, sessionContext].filter(Boolean).join('\n\n')
+      } catch {
+        return projectContext
+      }
+    }
   })
   surfaceAdapters.push(
     ...createCoreElectronSurfaces({
