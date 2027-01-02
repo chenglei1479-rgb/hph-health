@@ -1777,7 +1777,7 @@ const WorkspacePage = ({
               openMobileSidebar
             }) => (
               <div
-                className={`flex min-h-0 min-w-[360px] flex-1 flex-col ${
+                className={`flex h-full min-h-0 min-w-[360px] flex-1 flex-col ${
                   isPreviewPanelCollapsed ? 'md:pb-36' : ''
                 }`}
               >
