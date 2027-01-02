@@ -5295,3 +5295,30 @@ describe('bare copy detection', () => {
     ).toEqual([])
   })
 })
+
+describe('Japanese product-name and project-dialog copy', () => {
+  it('keeps user-visible Japanese UI free of the old katakana product name', async () => {
+    const { replaceVisibleDevelopmentCode } = await import('../../../shared/product-identity')
+    const catalog = { ...ja.common, ...ja.native, ...ja.renderer }
+    const hits = Object.entries(catalog)
+      .filter(([, value]) => replaceVisibleDevelopmentCode(value, 'ja').includes('ベースリオ'))
+      .map(([key]) => key)
+    expect(hits).toEqual([])
+    expect(replaceVisibleDevelopmentCode(ja.renderer['Included with DRA'], 'ja')).toBe(
+      'Baselio に同梱'
+    )
+    expect(
+      replaceVisibleDevelopmentCode(ja.renderer['Where should DRA store your data?'], 'ja')
+    ).toBe('Baselio のデータをどこに保存しますか？')
+  })
+
+  it('keeps internal skill and pipeline tokens out of visible project-dialog defaults', async () => {
+    const { visibleAgentContext } = await import('../pages/home/research-workflow-context')
+    const { workflowSessionContext } = await import('../pages/home/research-workflow-prompt')
+    const hidden = workflowSessionContext((key) => key, 'writing-pack')
+    const visible = visibleAgentContext(hidden)
+    expect(visible).not.toContain('research-deliverables')
+    expect(visible).not.toContain('Answer → Evidence → Data → Code → Result')
+    expect(hidden).toContain('Package mode: writing-pack')
+  })
+})

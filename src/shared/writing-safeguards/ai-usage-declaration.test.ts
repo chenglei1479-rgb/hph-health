@@ -107,7 +107,7 @@ describe('AI usage declaration', () => {
     expect(declaration.draft).toContain('モデル名は記録されていない')
     expect(declaration.english).toContain('the model name was not recorded')
     expect(declaration.draft).toContain(
-      '本研究では、【運営会社名（未設定）】よりベースリオの無償提供を受けた。'
+      '本研究では、【運営会社名（未設定）】よりBaselioの無償提供を受けた。'
     )
     expect(declaration.draft).toContain(coiSentence('ja'))
     expect(declaration.draft).toContain(coiSentence('en'))
@@ -124,7 +124,7 @@ describe('AI usage declaration', () => {
       'This study received Example Research free of charge from Example KK.'
     )
     expect(coiSentence('ja', { companyLegalName: 'Example KK' })).toBe(
-      '本研究では、Example KKよりベースリオの無償提供を受けた。'
+      '本研究では、Example KKよりBaselioの無償提供を受けた。'
     )
     expect(coiSentence('en', { productName: 'Example Research' })).toContain(
       '[Operating company name (not set)]'
@@ -186,7 +186,7 @@ describe('AI usage declaration', () => {
       expect(coiCheckboxLabel(locale)).not.toContain('DRA')
     }
     expect(coiCheckboxLabel('ja')).toContain('【運営会社名（未設定）】')
-    expect(coiCheckboxLabel('ja')).toContain('ベースリオ')
+    expect(coiCheckboxLabel('ja')).toContain('Baselio')
     expect(coiCheckboxLabel('en')).toContain('Baselio')
     expect(coiCheckboxLabel('zh-CN')).toContain('【运营公司名称（未设置）】')
     expect(coiCheckboxLabel('zh-TW')).toContain('【營運公司名稱（未設定）】')

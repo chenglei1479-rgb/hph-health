@@ -124,6 +124,7 @@ type SendWorkspaceMessageIntent = {
   delegationPolicy?: DelegationPolicy
   preserveSelection?: boolean
   setupSessionToken?: string
+  workflowContext?: string
 }
 type SendWorkspaceMessageCommand = SendWorkspaceMessageIntent & {
   agentFrameworkId?: AgentFrameworkId
@@ -1110,6 +1111,14 @@ const performSendWorkspaceMessage = async (
       specialistId: input.specialistId
     })
     if (!pending?.messageId) return undefined
+    if (input.workflowContext?.trim()) {
+      const workflowContext = input.workflowContext.trim()
+      useSessionStore.setState((state) => ({
+        sessions: state.sessions.map((session) =>
+          session.id === pending.sessionId ? { ...session, workflowContext } : session
+        )
+      }))
+    }
     const pendingPrompt = { sessionId: pending.sessionId, messageId: pending.messageId }
     input.onMessageAppended?.(pendingPrompt)
     const session = useSessionStore
@@ -1245,6 +1254,15 @@ const performSendWorkspaceMessage = async (
       }
     }
     const projectId = input.projectId ?? session?.projectId
+    if (input.workflowContext?.trim() && session) {
+      const workflowContext = input.workflowContext.trim()
+      useSessionStore.setState((state) => ({
+        sessions: state.sessions.map((item) =>
+          item.id === sessionId ? { ...item, workflowContext } : item
+        )
+      }))
+      session = useSessionStore.getState().sessions.find((item) => item.id === sessionId)
+    }
     if (session?.isPending) {
       const cwd = input.cwd || session.cwd || undefined
       let replay: HistoryReplayContext | undefined
@@ -1609,6 +1627,14 @@ const performSendWorkspaceMessage = async (
     selectedComputeHosts: input.selectedComputeHosts
   })
   if (!pending) return undefined
+  if (input.workflowContext?.trim()) {
+    const workflowContext = input.workflowContext.trim()
+    useSessionStore.setState((state) => ({
+      sessions: state.sessions.map((session) =>
+        session.id === pending.sessionId ? { ...session, workflowContext } : session
+      )
+    }))
+  }
   input.onMessageAppended?.(pending)
   const preparation = startPendingPrompt(
     runtime,

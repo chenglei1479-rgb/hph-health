@@ -149,6 +149,21 @@ describe('useProjectFormDialog', () => {
     hook.unmount()
   })
 
+  it('closes a prefilled create dialog without a discard prompt when nothing was edited', () => {
+    const hook = renderHook()
+    act(() =>
+      hook.current().openCreateDialog({
+        name: '術後感染の予測',
+        description: 'Clean the data',
+        agentContext: 'Keep the cohort fictional.'
+      })
+    )
+    act(() => hook.current().dialogProps.onCancel())
+    expect(hook.current().dialogProps.open).toBe(false)
+    expect(hook.current().dialogProps.discardConfirmationOpen).toBe(false)
+    hook.unmount()
+  })
+
   it('opens the create dialog with empty drafts and create labels', () => {
     const hook = renderHook()
 

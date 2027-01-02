@@ -27,7 +27,7 @@ Apache License 2.0
 **BaselioLicenseTop**
 
 ```text
-Baselio（ベースリオ）は Apache License 2.0 で配布されています。
+Baselioは Apache License 2.0 で配布されています。
 ```
 
 **BaselioLicenseBottom**
@@ -38,7 +38,7 @@ Baselio（ベースリオ）は Apache License 2.0 で配布されています�
 
 License body: `build/license_ja_JP.txt`; the introductory paragraph is:
 
-Baselio（ベースリオ）は Apache License 2.0 で配布されています。以下は正文（英語）です。
+Baselioは Apache License 2.0 で配布されています。以下は正文（英語）です。
 
 It is followed by the complete, byte-identical English `LICENSE`, including its existing copyright notice. The license page uses the localized Next button; it does not request agreement.
 

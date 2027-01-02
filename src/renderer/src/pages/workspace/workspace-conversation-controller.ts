@@ -1,9 +1,7 @@
 import { i18next } from '@/i18n'
-import { useProjectStore } from '@/stores/project-store'
 import {
   bindPendingWorkflowContext,
-  claimPendingWorkflowContext,
-  mergeWorkflowInstructions
+  claimPendingWorkflowContext
 } from '@/pages/home/research-workflow-context'
 import { describeProtectedExecutionFailure } from '@/lib/protected-execution-error'
 import { requestPrereleaseModelCallNotice } from '@/lib/prerelease-model-call-notice'
@@ -580,32 +578,6 @@ const useWorkspaceConversationController = (
         const projectId = activeSession?.projectId ?? current.projectId
         const sentText = docToText(snapshot.doc)
         const workflowFollowUp = claimPendingWorkflowContext(projectId, snapshot.draftKey, sentText)
-        const persistFollowUp = async (): Promise<void> => {
-          if (!workflowFollowUp || !projectId) return
-          const followUp = workflowFollowUp
-          const project = useProjectStore
-            .getState()
-            .projects.find((candidate) => candidate.id === projectId)
-          if (!project) return
-          try {
-            await useProjectStore.getState().updateProject({
-              id: project.id,
-              agentContext: mergeWorkflowInstructions(
-                project.agentContext ?? '',
-                followUp.addition
-              ),
-              expectedUpdatedAt: project.updatedAt
-            })
-          } catch (error) {
-            bindPendingWorkflowContext({
-              projectId,
-              draftKey: snapshot.draftKey,
-              prompt: followUp.prompt,
-              addition: followUp.addition
-            })
-            throw error
-          }
-        }
         const sendFollowUp = (): ReturnType<WorkspaceConversationRuntime['sendMessage']> =>
           runtime.sendMessage({
             sessionId,
@@ -688,19 +660,38 @@ const useWorkspaceConversationController = (
                   enabledComputeHosts: computeHosts,
                   selectedComputeHosts
                 }
-              : {})
+              : {}),
+            ...(workflowFollowUp?.addition
+              ? { workflowContext: workflowFollowUp.addition }
+              : activeSession?.workflowContext
+                ? { workflowContext: activeSession.workflowContext }
+                : {})
           })
-        const started = workflowFollowUp
-          ? persistFollowUp().then(sendFollowUp)
-          : Promise.resolve(sendFollowUp())
+        const started = Promise.resolve(sendFollowUp())
         void started
           .catch((error: unknown) => {
             composer.actions.setError(errorMessage(error))
+            if (workflowFollowUp && projectId) {
+              bindPendingWorkflowContext({
+                projectId,
+                draftKey: snapshot.draftKey,
+                prompt: workflowFollowUp.prompt,
+                addition: workflowFollowUp.addition
+              })
+            }
             return undefined
           })
           .then((result) => {
             if (!result) {
               if (!preparationRejected) composer.lifecycle.restoreFailedSend(snapshot)
+              if (workflowFollowUp && projectId) {
+                bindPendingWorkflowContext({
+                  projectId,
+                  draftKey: snapshot.draftKey,
+                  prompt: workflowFollowUp.prompt,
+                  addition: workflowFollowUp.addition
+                })
+              }
               return
             }
             if (snapshot.annotations.length > 0) {

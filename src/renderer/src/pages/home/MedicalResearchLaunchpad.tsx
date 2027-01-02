@@ -173,10 +173,10 @@ const MedicalResearchLaunchpad = ({
 
   return (
     <section
-      className="mt-4 flex w-full min-w-0 flex-col gap-4"
+      className="mt-3 flex w-full min-w-0 flex-col gap-3"
       aria-label={t('Medical research workflows')}
     >
-      <div className={cn(homeCardClassName, 'flex flex-col gap-3 p-4')}>
+      <div className={cn(homeCardClassName, 'flex flex-col gap-2 p-3')}>
         <p data-testid="entry-step-1" className={homeMutedClassName}>
           <span>{t('Step 1')}</span>
           <span aria-hidden="true"> · </span>
@@ -197,7 +197,7 @@ const MedicalResearchLaunchpad = ({
             placeholder={t('Type a clinical question or research topic…')}
             maxLength={2000}
             rows={1}
-            className="min-h-12 resize-y rounded-xl border-border-200 bg-bg-000 px-4 py-3 text-sm font-normal leading-5 text-text-000 placeholder:text-text-300 focus-visible:border-ring"
+            className="min-h-10 resize-y rounded-xl border-border-200 bg-bg-000 px-3 py-2 text-sm font-normal leading-5 text-text-000 placeholder:text-text-300 focus-visible:border-ring"
           />
           <div className={cn(homeMutedClassName, 'flex flex-wrap items-baseline gap-x-2 gap-y-1')}>
             <span className="shrink-0">{t('Try this example:')}</span>
@@ -216,7 +216,7 @@ const MedicalResearchLaunchpad = ({
       <section
         data-testid="entry-step-2"
         aria-label={t('Choose where to begin')}
-        className="flex w-full min-w-0 flex-col gap-4"
+        className="flex w-full min-w-0 flex-col gap-3"
       >
         <div className="flex flex-col gap-1">
           <p className={homeMutedClassName}>
@@ -234,7 +234,7 @@ const MedicalResearchLaunchpad = ({
                 data-testid={`home-entry-${id}`}
                 data-home-entry={id}
                 onClick={() => selectWorkflow(workflow, theme)}
-                className={cn(homeCardInteractiveClassName, 'min-h-44')}
+                className={cn(homeCardInteractiveClassName, 'min-h-36')}
               >
                 <span className="flex w-full items-start justify-between gap-4">
                   <span className={homeIconTileClassName}>
@@ -246,7 +246,7 @@ const MedicalResearchLaunchpad = ({
                     aria-hidden="true"
                   />
                 </span>
-                <span className={cn(homeBodyClassName, 'mt-4 min-w-0 [overflow-wrap:anywhere]')}>
+                <span className={cn(homeBodyClassName, 'mt-3 min-w-0 [overflow-wrap:anywhere]')}>
                   {title}
                 </span>
                 <span
@@ -262,7 +262,7 @@ const MedicalResearchLaunchpad = ({
                     }
                     className={cn(
                       homeMutedClassName,
-                      'mt-auto min-h-[3.25rem] pt-3 min-w-0 [overflow-wrap:anywhere]'
+                      'mt-auto min-h-[2.5rem] pt-2 min-w-0 [overflow-wrap:anywhere]'
                     )}
                   >
                     {hardRule}
@@ -312,14 +312,17 @@ const MedicalResearchLaunchpad = ({
             </Popover>
           </p>
         </div>
-        <div data-testid="home-senior-entries" className="flex w-full min-w-0 flex-col gap-1">
+        <div
+          data-testid="home-senior-entries"
+          className="grid w-full min-w-0 grid-cols-1 gap-1 md:grid-cols-2"
+        >
           {seniorEntries.map(({ id, workflow, title, description }) => (
             <button
               key={id}
               type="button"
               data-testid={`home-senior-entry-${id}`}
               onClick={() => selectWorkflow(workflow, theme)}
-              className="group flex w-full cursor-pointer flex-col items-start gap-1 rounded-lg py-2 text-left hover:bg-bg-200 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="group flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-lg py-1.5 text-left hover:bg-bg-200 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <span
                 className={cn(

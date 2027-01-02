@@ -155,6 +155,9 @@ export type PersistedChatSession = {
   branchSource?: PersistedSessionBranchSource
   title: string
   description?: string
+  // Hidden per-session workflow instructions from a home entry. Kept off the
+  // project Agent Context so later entries cannot append conflicting prompts.
+  workflowContext?: string
   sessionDetailsSource?: PersistedSessionDetailsSource
   sessionDetailsGeneration?: PersistedSessionDetailsGeneration
   // Durable one-shot eligibility exists only on newly-created root Sessions that have not yet

@@ -48,7 +48,10 @@ type AcpProviderSessionCreatorDependencies = Readonly<{
   // The ACP projectId carries the Project id (see workspace-conversation-controller). Returns
   // undefined when the project has no Agent Context or the lookup fails; failures never block
   // session creation.
-  resolveProjectAgentContext?: (projectId: string) => Promise<string | undefined>
+  resolveProjectAgentContext?: (
+    projectId: string,
+    sessionId?: string
+  ) => Promise<string | undefined>
   registerSessionSpecialist?: (sessionId: string, specialistId: string | undefined) => void
   updateCwd: (cwd: string) => void
   pushEvent: (event: CreationEvent) => void

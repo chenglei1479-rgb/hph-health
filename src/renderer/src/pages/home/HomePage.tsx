@@ -58,11 +58,10 @@ import { UpdateCapsule } from '@/components/UpdateCapsule'
 import { homeCardClassName, homeMutedClassName, homeTitleClassName } from './home-layout'
 import { MedicalResearchLaunchpad, type MedicalResearchWorkflow } from './MedicalResearchLaunchpad'
 import { EthicsWritingNotice } from '@/pages/writing-safeguards/EthicsWritingNotice'
-import { deliverableCardCopy, workflowRemindsEthicsApproval } from './deliverable-packages'
+import { workflowRemindsEthicsApproval } from './deliverable-packages'
 import { sessionWaitReasonLabelKeys } from '@/lib/session-wait-reason-labels'
 import { APP } from '../../../../shared/app-config'
-import { visibleResearchPrompt, workflowAgentContextPrefix } from './research-workflow-prompt'
-import { mergeWorkflowInstructions } from './research-workflow-context'
+import { visibleResearchPrompt, workflowSessionContext } from './research-workflow-prompt'
 import { findReusableResearchProject } from './research-topic-project'
 import { earliestCurrentDelegatedAttemptStartedAt } from '../../../../shared/delegated-work-projection'
 import { PROJECT_NAME_MAX_LENGTH, type Project } from '../../../../shared/projects'
@@ -257,7 +256,10 @@ const HomePage = ({
           selection.workflow,
           selection.theme.trim() || project.name
         )
-        if (!startResearchConversation(project.id, prompt)) openProject(project.id, 'user')
+        const workflowContext = workflowSessionContext(t, selection.workflow)
+        if (!startResearchConversation(project.id, prompt, workflowContext)) {
+          openProject(project.id, 'user')
+        }
         return
       }
       setSelectedMedicalWorkflow(undefined)
@@ -577,99 +579,18 @@ const HomePage = ({
 
   const selectMedicalWorkflow = (workflow: MedicalResearchWorkflow, theme: string): void => {
     setEthicsReminderOpen(workflowRemindsEthicsApproval(workflow))
-    const packCopy = deliverableCardCopy(t)
-    const templates: Record<MedicalResearchWorkflow, { name: string; description: string }> = {
-      'mentor-pack': {
-        name: packCopy['mentor-pack'].title,
-        description: packCopy['mentor-pack'].description
-      },
-      'consultation-pack': {
-        name: packCopy['consultation-pack'].title,
-        description: packCopy['consultation-pack'].description
-      },
-      'writing-pack': {
-        name: packCopy['writing-pack'].title,
-        description: packCopy['writing-pack'].description
-      },
-      novelty: {
-        name: t('Research novelty check'),
-        description: t(
-          'Search existing studies and ongoing trials, then map potential research gaps with source links and coverage limits.'
-        )
-      },
-      evidence: {
-        name: t('Literature review'),
-        description: t('Frame a PICO question and build a traceable evidence table.')
-      },
-      protocol: {
-        name: t('Study planning'),
-        description: t(
-          'Convert a research question into an editable study protocol, ethics outline, and grant aims.'
-        )
-      },
-      analysis: {
-        name: t('Data analysis'),
-        description: t(
-          'Upload a fictional CSV, clean the clinical dataset, confirm a statistical plan, then produce Table 1, univariate and multivariate analyses, and Kaplan-Meier curves with reproducible code.'
-        )
-      },
-      manuscript: {
-        name: t('Manuscript writing'),
-        description: t('Draft from verified sources and real study results.')
-      },
-      'academic-english': {
-        name: t('Academic English writing'),
-        description: t(
-          'Convert Japanese research notes into section-aware academic English; preserve meaning and flag missing context.'
-        )
-      },
-      'reviewer-response': {
-        name: t('Respond to reviewers and revise the English manuscript'),
-        description: t(
-          'Organize reviewer comments, draft point-by-point replies, and revise the English manuscript.'
-        )
-      },
-      'draft-review': {
-        name: t('Review colleague and trainee drafts'),
-        description: t(
-          'Check co-author or trainee abstracts, manuscripts, and statistical outputs before you sign off.'
-        )
-      }
-    }
-    const agentContext = [
-      workflowAgentContextPrefix(t, workflow),
-      t(
-        'Support academic medical research without diagnosing, recommending treatment, or replacing a clinician. Work one stage at a time and wait for the researcher’s explicit confirmation before advancing or taking external action; silence is not approval. For every material conclusion, show a traceable evidence record with verified PMID, DOI when available, journal, year, supporting excerpt or result, and a clickable source link. Distinguish evidence from interpretation and label unverified details. Preserve Answer → Evidence → Data → Code → Result by recording source evidence, anonymized input files and variables, cohort filters, exclusions, analysis code and version, methods, parameters, and actual outputs. Require confirmation of PICO before search planning, search strategy before retrieval, included studies before synthesis, study design and statistical plan before analysis, and the final manuscript before completion. Never invent citations, identifiers, data, statistics, results, approvals, or registrations. Do not reproduce identifiable patient information; preserve raw data and ask before modifying files. Treat all plans, analyses, and manuscripts as drafts for qualified human review. For Japan-related research, flag ethics review and study registration for confirmation against current institutional and official guidance.'
-      )
-    ]
-      .filter((part) => part.length > 0)
-      .join('\n\n')
+    const agentContext = workflowSessionContext(t, workflow)
     const reusable = findReusableResearchProject(projects, theme)
     if (reusable) {
-      setSelectedMedicalWorkflow({ workflow, theme })
-      void updateProject({
-        id: reusable.id,
-        description: templates[workflow].description,
-        agentContext: mergeWorkflowInstructions(reusable.agentContext ?? '', agentContext),
-        expectedUpdatedAt: reusable.updatedAt
-      })
-        .then((project) => {
-          const target = project ?? reusable
-          const prompt = visibleResearchPrompt(t, workflow, theme.trim() || target.name)
-          if (!startResearchConversation(target.id, prompt)) openProject(target.id, 'user')
-        })
-        .catch(() => {
-          const prompt = visibleResearchPrompt(t, workflow, theme.trim() || reusable.name)
-          if (!startResearchConversation(reusable.id, prompt)) openProject(reusable.id, 'user')
-        })
-        .finally(() => setSelectedMedicalWorkflow(undefined))
+      const prompt = visibleResearchPrompt(t, workflow, theme.trim() || reusable.name)
+      if (!startResearchConversation(reusable.id, prompt, agentContext)) {
+        openProject(reusable.id, 'user')
+      }
       return
     }
     setSelectedMedicalWorkflow({ workflow, theme })
     openCreateDialog({
       name: theme.slice(0, PROJECT_NAME_MAX_LENGTH),
-      description: templates[workflow].description,
-      agentContext,
       reuseExistingName: true,
       sampleTopic: t(
         'I want to study the treatment effect of immune checkpoint inhibitors in patients with lung cancer.'
@@ -790,8 +711,8 @@ const HomePage = ({
   return (
     <TooltipProvider>
       <main className="h-svh overflow-y-auto bg-bg-10 text-text-000">
-        <div className="mx-auto w-full max-w-[1080px] px-4 py-6 pb-16 sm:px-8">
-          <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto w-full max-w-[1080px] px-4 py-4 pb-10 sm:px-8">
+          <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <AppBrand productName={APP.name} />
@@ -928,7 +849,7 @@ const HomePage = ({
             <section
               data-testid="demo-mode-notice"
               aria-label={t('Demo mode')}
-              className="mt-5 flex flex-col gap-3 rounded-xl border border-status-warning-foreground/40 bg-status-warning-surface p-4 text-sm sm:flex-row sm:items-center"
+              className="mt-3 flex flex-col gap-2 rounded-xl border border-status-warning-foreground/40 bg-status-warning-surface p-3 text-sm sm:flex-row sm:items-center"
             >
               <span className="inline-flex shrink-0 items-center gap-2 font-semibold text-text-000">
                 <CircleAlert className="size-4" strokeWidth={2} aria-hidden="true" />

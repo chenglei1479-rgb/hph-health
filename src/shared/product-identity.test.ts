@@ -13,12 +13,12 @@ import {
 describe('product display name', () => {
   it('reads Baselio from config and uses katakana in Japanese', () => {
     expect(PRODUCT_DISPLAY_NAME).toBe('Baselio')
-    expect(PRODUCT_DISPLAY_NAME_JA).toBe('ベースリオ')
+    expect(PRODUCT_DISPLAY_NAME_JA).toBe('Baselio')
     expect(OPERATOR_COMPANY_LEGAL_NAME).toBe('')
     expect(productNameIsPublic(PRODUCT_DISPLAY_NAME)).toBe(true)
     expect(productNameIsPublic('DRA')).toBe(false)
-    expect(localizedProductDisplayName('ja')).toBe('ベースリオ')
-    expect(localizedProductDisplayName('ja-JP')).toBe('ベースリオ')
+    expect(localizedProductDisplayName('ja')).toBe('Baselio')
+    expect(localizedProductDisplayName('ja-JP')).toBe('Baselio')
     expect(localizedProductDisplayName('zh-Hans')).toBe('Baselio')
     expect(localizedProductDisplayName('en')).toBe('Baselio')
   })
@@ -27,7 +27,7 @@ describe('product display name', () => {
     expect(replaceVisibleDevelopmentCode('Update DRA before archiving.', 'en')).toBe(
       'Update Baselio before archiving.'
     )
-    expect(replaceVisibleDevelopmentCode('DRA デモ', 'ja')).toBe('ベースリオ デモ')
+    expect(replaceVisibleDevelopmentCode('DRA デモ', 'ja')).toBe('Baselio デモ')
     expect(replaceVisibleDevelopmentCode('DRA_MEMBERSHIP_REQUIRED', 'ja')).toBe(
       'DRA_MEMBERSHIP_REQUIRED'
     )
@@ -55,7 +55,7 @@ describe('product display name', () => {
     })
 
     expect(instance.t('DRA could not load projects. Retry to continue.')).toBe(
-      'ベースリオはプロジェクトを読み込めませんでした。再試行してください。'
+      'Baselio はプロジェクトを読み込めませんでした。再試行してください。'
     )
     expect(instance.t('DRA_MEMBERSHIP_REQUIRED')).toBe('DRA_MEMBERSHIP_REQUIRED')
   })

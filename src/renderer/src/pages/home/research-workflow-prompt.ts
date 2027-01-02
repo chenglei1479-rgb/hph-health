@@ -110,6 +110,15 @@ const deliverableInstructions = (t: Translate, workflow: MedicalResearchWorkflow
   )
 }
 
+const RESEARCH_SAFETY_CONTEXT =
+  'Support academic medical research without diagnosing, recommending treatment, or replacing a clinician. Work one stage at a time and wait for the researcher’s explicit confirmation before advancing or taking external action; silence is not approval. For every material conclusion, show a traceable evidence record with verified PMID, DOI when available, journal, year, supporting excerpt or result, and a clickable source link. Distinguish evidence from interpretation and label unverified details. Preserve Answer → Evidence → Data → Code → Result by recording source evidence, anonymized input files and variables, cohort filters, exclusions, analysis code and version, methods, parameters, and actual outputs. Require confirmation of PICO before search planning, search strategy before retrieval, included studies before synthesis, study design and statistical plan before analysis, and the final manuscript before completion. Never invent citations, identifiers, data, statistics, results, approvals, or registrations. Do not reproduce identifiable patient information; preserve raw data and ask before modifying files. Treat all plans, analyses, and manuscripts as drafts for qualified human review. For Japan-related research, flag ethics review and study registration for confirmation against current institutional and official guidance.'
+
+// Hidden session instructions for one home workflow entry. The composer must not repeat them.
+export const workflowSessionContext = (t: Translate, workflow: MedicalResearchWorkflow): string =>
+  [workflowAgentContextPrefix(t, workflow), t(RESEARCH_SAFETY_CONTEXT)]
+    .filter((part) => part.length > 0)
+    .join('\n\n')
+
 // System-prompt text for the project. The composer must not repeat it.
 export const workflowAgentContextPrefix = (
   t: Translate,

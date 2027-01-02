@@ -484,7 +484,7 @@ describe('SchemaNotebookEntry', () => {
     expect(container.querySelector('[data-testid="mentor-pack-no-patient-table"]')).not.toBeNull()
     expect(container.textContent).toContain('このパックは患者データを読み込みません。')
     expect(container.textContent).toContain(
-      '患者の個別データを貼り付けないでください。相談は研究デザインと集計結果の要約にとどめてください。'
+      '患者の個別データを貼り付けないでください。このパックは研究課題、研究デザイン、倫理審査の骨子、集計結果の要約にとどめてください。'
     )
     expect(container.textContent).not.toContain('患者表を分析')
     expect(container.querySelector('input[type="file"]')).toBeNull()

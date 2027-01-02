@@ -12,8 +12,8 @@ export const PRODUCT_DISPLAY_NAME = 'Baselio'
 // Decorative Latin wordmark. It is a brand asset, not translatable prose.
 export const PRODUCT_WORDMARK = PRODUCT_DISPLAY_NAME.toLowerCase()
 
-// Japanese prose uses katakana. The Latin wordmark stays PRODUCT_DISPLAY_NAME.
-export const PRODUCT_DISPLAY_NAME_JA = 'ベースリオ'
+// Japanese UI uses the same Latin product name as every other locale.
+export const PRODUCT_DISPLAY_NAME_JA = 'Baselio'
 
 // Legal name of the company that operates the product, used in disclosures.
 // Leave empty until the real name is known. Empty renders a marked placeholder
@@ -31,7 +31,7 @@ export const productNameIsPublic = (name: string): boolean => {
 
 export const localizedProductDisplayName = (locale: string | undefined): string => {
   const language = locale?.toLowerCase() ?? ''
-  if (language === 'ja' || language.startsWith('ja-')) return PRODUCT_DISPLAY_NAME_JA
+  if (language === 'ja' || language.startsWith('ja-')) return PRODUCT_DISPLAY_NAME
   return PRODUCT_DISPLAY_NAME
 }
 
@@ -52,6 +52,8 @@ export const replaceVisibleDevelopmentCode = (
   const replaced = value.replace(DEVELOPMENT_CODE_PATTERN, localizedProductDisplayName(locale))
   // Catalogs keep a space after the Latin development code. Japanese prose
   // does not put that space before hiragana or kanji.
+  // Katakana names sit flush against following Japanese. The Latin product name keeps the space.
+  if (PRODUCT_DISPLAY_NAME_JA === PRODUCT_DISPLAY_NAME) return replaced
   if (localizedProductDisplayName(locale) !== PRODUCT_DISPLAY_NAME_JA) return replaced
   return replaced.replace(JA_PROSE_AFTER_NAME, PRODUCT_DISPLAY_NAME_JA)
 }

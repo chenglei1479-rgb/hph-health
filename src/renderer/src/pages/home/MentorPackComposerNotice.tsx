@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { useNavigationStore } from '@/stores/navigation-store'
 import { useProjectStore } from '@/stores/project-store'
+import { useSessionStore } from '@/stores/session-store'
 import { isMentorDiscussionPack } from '../../../../shared/deliverable-pack-policy'
 import { S34_2_RESEARCH_DESIGN_CHECKLIST } from '../../../../shared/s34-disclaimers'
 import { deliverableCardCopy } from './deliverable-packages'
@@ -18,7 +19,16 @@ export const MentorPackComposerNotice = ({
   const agentContext = useProjectStore((state) =>
     projectId ? state.projects.find((project) => project.id === projectId)?.agentContext : undefined
   )
-  if (!isMentorDiscussionPack(agentContext)) return null
+  const sessionWorkflowContext = useSessionStore((state) => {
+    const selected = state.sessions.find((session) => session.id === state.selectedSessionId)
+    if (selected && (!projectId || selected.projectId === projectId)) {
+      return selected.workflowContext
+    }
+    return state.sessions.find((session) => session.projectId === projectId)?.workflowContext
+  })
+  if (!isMentorDiscussionPack(agentContext) && !isMentorDiscussionPack(sessionWorkflowContext)) {
+    return null
+  }
   const copy = deliverableCardCopy(t)['mentor-pack']
   return (
     <div

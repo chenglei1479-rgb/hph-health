@@ -598,6 +598,7 @@ const WorkspacePanelLayout = ({
                 panelRef={sidebar.panelRef}
                 defaultSize={sidebar.defaultSize}
                 minSize={sidebar.minSize}
+                className={sidebar.state === 'collapsed' ? undefined : 'min-w-[220px]'}
                 collapsible
                 collapsedSize="0%"
                 onResize={(panelSize, _panelId, previousPanelSize) =>

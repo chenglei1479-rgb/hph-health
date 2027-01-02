@@ -12,7 +12,8 @@ import {
 import {
   followUpContextAddition,
   visibleResearchPrompt,
-  workflowAgentContextPrefix
+  workflowAgentContextPrefix,
+  workflowSessionContext
 } from './research-workflow-prompt'
 
 afterEach(() => clearPendingWorkflowContext())
@@ -32,6 +33,13 @@ it('keeps workflow mode lines out of the composer prompt', () => {
   expect(visible).not.toContain('Workflow mode')
   expect(visible).not.toContain('Package mode')
   expect(visible).not.toContain('For data analysis, ask the researcher')
+})
+
+it('keeps workflow session context off the visible project form', () => {
+  const hidden = workflowSessionContext(t, 'analysis')
+  expect(hidden).toContain(WORKFLOW_MODE_ANALYSIS_LINE)
+  expect(visibleAgentContext(hidden)).not.toContain('research-deliverables')
+  expect(visibleAgentContext(hidden)).not.toContain('Answer → Evidence → Data → Code → Result')
 })
 
 it('stores analysis instructions and the mode line in agent context', () => {
@@ -83,7 +91,8 @@ it('moves the latest mode line to the end when a follow-up is merged', () => {
   expect(merged.endsWith('Package mode: writing-pack')).toBe(true)
   expect(merged).not.toContain(WORKFLOW_MODE_ANALYSIS_LINE)
   expect(merged).toContain('Keep the cohort fictional.')
-  expect(merged).toContain('Load the research-deliverables skill')
+  expect(merged).toContain('For a conference abstract or paper')
+  expect(visibleAgentContext(merged)).not.toContain('research-deliverables')
 })
 
 it('claims a follow-up only for its draft while the prefill is still being sent', () => {

@@ -55,7 +55,10 @@ type AcpProviderSessionAdopterDependencies = Readonly<{
   // The ACP projectId carries the Project id (see workspace-conversation-controller). Returns
   // undefined when the project has no Agent Context or the lookup fails; failures never block
   // session adoption.
-  resolveProjectAgentContext?: (projectId: string) => Promise<string | undefined>
+  resolveProjectAgentContext?: (
+    projectId: string,
+    sessionId?: string
+  ) => Promise<string | undefined>
   peekClaudeReplay: (sessionId: string) => string | undefined
   updateCwd: (cwd: string) => void
   emitState: () => void
@@ -113,7 +116,10 @@ export class AcpProviderSessionAdopter {
       ])
       const handoffAppend = this.deps.peekClaudeReplay(stableAppSessionId)
       diagnostics.phase('resolve-project-context')
-      const projectContextAppend = await this.resolveProjectAgentContext(request.projectId)
+      const projectContextAppend = await this.resolveProjectAgentContext(
+        request.projectId,
+        stableAppSessionId
+      )
       const setup = this.presentation.buildSessionSetup({
         framework: startupBackend.framework,
         tooling: {
@@ -258,9 +264,12 @@ export class AcpProviderSessionAdopter {
     }
   }
 
-  private async resolveProjectAgentContext(projectId: string): Promise<string | undefined> {
+  private async resolveProjectAgentContext(
+    projectId: string,
+    sessionId?: string
+  ): Promise<string | undefined> {
     if (!this.deps.resolveProjectAgentContext) return undefined
-    const context = await this.deps.resolveProjectAgentContext(projectId)
+    const context = await this.deps.resolveProjectAgentContext(projectId, sessionId)
     return this.presentation.projectAgentContext(context)
   }
 

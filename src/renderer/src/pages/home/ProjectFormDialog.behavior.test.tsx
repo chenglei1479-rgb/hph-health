@@ -22,6 +22,17 @@ const Harness = (): React.JSX.Element => {
   return (
     <>
       <button onClick={() => form.openCreateDialog()}>Create fixture</button>
+      <button
+        onClick={() =>
+          form.openCreateDialog({
+            name: '術後感染の予測',
+            description: 'Clean the data',
+            agentContext: 'Keep the cohort fictional.'
+          })
+        }
+      >
+        Create prefilled fixture
+      </button>
       <button onClick={() => form.openEditDialog(project)}>Edit fixture</button>
       <ProjectFormDialog {...form.dialogProps} />
     </>
@@ -61,6 +72,15 @@ describe('project form public submission behavior', () => {
       expect((screen.getByLabelText('Agent Context') as HTMLTextAreaElement).value).toBe('')
     }
   )
+
+  it('closes a prefilled New Project dialog without asking to discard unchanged values', async () => {
+    render(<Harness />)
+    fireEvent.click(screen.getByText('Create prefilled fixture'))
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('術後感染の予測')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
 
   it('Escape from the discard confirmation keeps the dirty form open', async () => {
     render(<Harness />)

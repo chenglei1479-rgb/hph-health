@@ -1106,6 +1106,7 @@ const PreviewPanel = ({
       minSize={isMobile ? '0%' : minSize}
       maxSize={isMobile ? '0%' : undefined}
       disabled={isMobile}
+      className={isMobile ? undefined : 'min-w-[320px]'}
       collapsible
       collapsedSize="0%"
       onResize={handleResize}

@@ -43,6 +43,17 @@ describe('createProjectAgentContextResolver', () => {
     expect(get).toHaveBeenCalledWith('project-1')
   })
 
+  it('appends session workflow instructions without changing the project context', async () => {
+    const get = vi.fn(async () => ({ agentContext: 'Always cite DOIs.' }))
+    const loadSessionWorkflowContext = vi.fn(async () => 'Workflow mode: analysis')
+    const resolver = createProjectAgentContextResolver({ get }, loadSessionWorkflowContext)
+
+    await expect(resolver('project-1', 'session-1')).resolves.toBe(
+      'Always cite DOIs.\n\nWorkflow mode: analysis'
+    )
+    expect(loadSessionWorkflowContext).toHaveBeenCalledWith('project-1', 'session-1')
+  })
+
   it('returns undefined when the project is missing or its Agent Context is blank', async () => {
     const missing = createProjectAgentContextResolver({ get: vi.fn(async () => null) })
     const blank = createProjectAgentContextResolver({

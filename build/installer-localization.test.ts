@@ -125,7 +125,7 @@ describe('NSIS localization integration', () => {
       }
       expect(output).toContain('!insertmacro MUI_PAGE_LICENSE "$(MUILicense)"')
       expect(read('build/license_ja_JP.txt')).toContain(
-        'Baselio（ベースリオ）は Apache License 2.0 で配布されています。以下は正文（英語）です。'
+        'Baselioは Apache License 2.0 で配布されています。以下は正文（英語）です。'
       )
     } finally {
       rmSync(resources, { recursive: true, force: true })

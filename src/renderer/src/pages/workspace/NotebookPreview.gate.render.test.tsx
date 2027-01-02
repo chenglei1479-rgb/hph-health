@@ -933,7 +933,7 @@ describe('NotebookPreview per-kernel tabs', () => {
     expect(split?.className).toContain('flex-col')
     expect(cellsPanel?.hasAttribute('data-panel')).toBe(true)
     expect(cellsPanelContent?.className).toContain('overflow-hidden')
-    expect(cells?.className).toContain('overflow-y-auto')
+    expect(cells?.className).toContain('overflow-auto')
     expect(cells?.parentElement).toBe(cellsPanelContent)
     expect(divider?.getAttribute('role')).toBe('separator')
     expect(divider?.getAttribute('aria-label')).toBe('Resize notebook and terminal')
