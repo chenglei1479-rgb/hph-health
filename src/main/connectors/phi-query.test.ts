@@ -67,7 +67,33 @@ describe('connector query PHI boundary', () => {
     const engine = new ParserEngine({ fetchImpl, retries: 0, policy: draConnectorFetchPolicy })
     await engine.call(search, { query }, {})
     expect(fetchImpl).toHaveBeenCalledOnce()
-    expect(decodeURIComponent(String(fetchImpl.mock.calls[0][0]))).toContain(query)
+    expect(decodeURIComponent(String(fetchImpl.mock.calls[0][0])).replace(/\+/g, ' ')).toContain(
+      query
+    )
+  })
+  it.each([
+    'Lung Cancer',
+    'Immune Checkpoint',
+    'チェックポイント阻害薬',
+    '非小細胞肺癌',
+    'ペムブロリズマブ',
+    '免疫チェックポイント'
+  ])('sends a short scientific query on an unapproved machine: %s', async (query) => {
+    installMachineApproval(() => false)
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(
+          '<feed><status>0</status><totalResults>0</totalResults><startIndex>1</startIndex></feed>',
+          { status: 200, headers: { 'content-type': 'application/xml' } }
+        )
+      )
+    const engine = new ParserEngine({ fetchImpl, retries: 0, policy: draConnectorFetchPolicy })
+    await engine.call(search, { query }, {})
+    expect(fetchImpl).toHaveBeenCalledOnce()
+    expect(decodeURIComponent(String(fetchImpl.mock.calls[0][0])).replace(/\+/g, ' ')).toContain(
+      query
+    )
   })
   it.each([
     '山田太郎',

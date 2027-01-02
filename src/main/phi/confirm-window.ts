@@ -30,9 +30,17 @@ export async function reviewPhiPreviewInElectron(
     height: 640,
     show: false,
     autoHideMenuBar: true,
+    alwaysOnTop: true,
     title: labels.title,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
   })
+  const reveal = (): void => {
+    if (win.isDestroyed()) return
+    win.setAlwaysOnTop(true)
+    win.show()
+    win.moveTop()
+    win.focus()
+  }
   return new Promise((resolve) => {
     let settled = false
     const abort = (): void => finish(DISMISSED)
@@ -58,11 +66,14 @@ export async function reviewPhiPreviewInElectron(
       }
     })
     win.on('closed', () => finish(DISMISSED))
+    win.once('ready-to-show', reveal)
+    // Show immediately so a slow installer cannot hide the review until the consent timer expires.
+    reveal()
     void win
       .loadURL('about:blank')
       .then(() => win.webContents.executeJavaScript(buildConfirmInstaller(preview, labels)))
       .then(() => {
-        if (!win.isDestroyed()) win.show()
+        reveal()
       })
       .catch(() => finish(DISMISSED))
   })

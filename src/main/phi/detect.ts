@@ -1018,15 +1018,24 @@ const CJK_PROSE_SUFFIXES = [
   '工具',
   '时间窗',
   '终点',
-  '之后'
+  '之后',
+  '题录',
+  '成图',
+  'メモ'
 ] as const
 
 // Short whole messages a user sends by themselves, captured from the stored sessions where the guess
 // masked them. They are not suffix patterns (a name could not end with one) and not particles.
 const CJK_COMMON_NON_NAME = new Set(['继续', '挨拶'])
 
+// Simplified Chinese characters that Japanese personal names do not use. A 6-8 character assistant
+// clause such as 几何检查已通过 sits inside the kanji-name window; these characters are what tells
+// that clause apart from 勅使河原剛太朗. Labelled Chinese names still match the labelled rules.
+const SIMPLIFIED_CHINESE_PROSE = /[几检过图题录没这来查确认预览后发个为吗吧呢着与]/u
+
 const isProseClause = (value: string): boolean =>
   CJK_FUNCTION_CHARACTER.test(value) ||
+  SIMPLIFIED_CHINESE_PROSE.test(value) ||
   CJK_PROSE_SUFFIXES.some((suffix) => value.endsWith(suffix)) ||
   // Whole-message imperatives/greetings observed in real sessions (继续, 挨拶). A personal name never
   // equals one of these; this is the reviewed-vocabulary path, not a length rule.
