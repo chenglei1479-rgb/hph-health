@@ -236,6 +236,7 @@
       "src/renderer/src/components/LegacyDataMoveDialog.storage.test.tsx",
       "src/renderer/src/pages/home/HomePage.persistence.test.tsx",
       "src/renderer/src/pages/home/HomePage.render.test.tsx",
+      "src/renderer/src/pages/home/HomePage.workflow-launch.render.test.tsx",
       "src/renderer/src/pages/literature/LiteratureLibraryPage.render.test.tsx",
       "src/renderer/src/pages/literature/detail/LiteratureMetadataEditor.test.tsx",
       "src/renderer/src/pages/settings/PermissionsPanel.render.test.tsx",

@@ -1,8 +1,21 @@
 // Mode lines are stable ASCII so the next-step detector can see which workflow
-// finished in any UI language. They belong in Agent Context, not the composer.
+// finished in any UI language. They belong in stored Agent Context, not the
+// composer or the user-editable project form.
 
 const MODE_LINE =
   /^(?:Workflow mode: analysis|Package mode: (?:mentor-pack|consultation-pack|writing-pack))$/gm
+
+export const visibleAgentContext = (agentContext: string): string =>
+  agentContext
+    .replace(MODE_LINE, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+
+export const restoreWorkflowModeLines = (visible: string, original: string): string => {
+  const body = visibleAgentContext(visible)
+  const mode = [...original.matchAll(MODE_LINE)].at(-1)?.[0]
+  return (mode ? `${body}\n${mode}` : body).trim()
+}
 
 type PendingWorkflowContext = {
   projectId: string
@@ -53,15 +66,9 @@ export const claimPendingWorkflowContext = (
 // Drops earlier mode lines so the addition's line is the one the detector reads last.
 export const mergeWorkflowInstructions = (agentContext: string, addition: string): string => {
   const extra = addition.trim()
-  const base = agentContext
-    .replace(MODE_LINE, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
+  const base = visibleAgentContext(agentContext)
   if (!extra) return base
-  const extraBody = extra
-    .replace(MODE_LINE, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
+  const extraBody = visibleAgentContext(extra)
   const mode = [...extra.matchAll(MODE_LINE)].at(-1)?.[0]
   const body =
     extraBody && base.includes(extraBody) ? base : [base, extraBody].filter(Boolean).join('\n\n')

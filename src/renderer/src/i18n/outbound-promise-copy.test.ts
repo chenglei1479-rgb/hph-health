@@ -127,9 +127,11 @@ describe('outbound-promise copy', () => {
 
   it('keeps the beta/seed scope and provider destination in every locale', () => {
     expect(releaseNotes).toContain(
-      'β／種期間中は架空データのみをご利用ください。匿名化または仮名化した実データは、機関が承認したパイロットに限り使用できます。'
+      'β期間中は架空データのみをご利用ください。匿名化または仮名化した実データは、機関が承認したパイロットに限り使用できます。'
     )
-    expect(releaseNotes).toContain('β／种子期间仅使用虚构数据。已去标识的真实数据仅限机构批准的试点。')
+    expect(releaseNotes).toContain('β期间仅使用虚构数据。已去标识的真实数据仅限机构批准的试点。')
+    expect(releaseNotes).not.toContain('β／種期間')
+    expect(releaseNotes).not.toContain('β／种子期间')
     expect(releaseNotes).toContain(
       'During the beta, use only fictional data. De-identified real data is allowed only in a pilot approved by the institution.'
     )
@@ -140,7 +142,7 @@ describe('outbound-promise copy', () => {
     }
     expect(
       ja.renderer[PRERELEASE_DATA_USE_NOTICE].startsWith(
-        'β／種期間中は架空データのみをご利用ください。匿名化または仮名化した実データは、機関が承認したパイロットに限り使用できます。'
+        'β期間中は架空データのみをご利用ください。匿名化または仮名化した実データは、機関が承認したパイロットに限り使用できます。'
       )
     ).toBe(true)
   })

@@ -113,6 +113,7 @@
       "src/renderer/src/lib/acp/useWorkspaceAgentRuntime.test.ts",
       "src/renderer/src/main.render.test.tsx",
       "src/renderer/src/pages/home/HomePage.render.test.tsx",
+      "src/renderer/src/pages/home/HomePage.workflow-launch.render.test.tsx",
       "src/renderer/src/pages/literature/JournalAttributes.render.test.tsx",
       "src/renderer/src/pages/literature/JournalManager.render.test.tsx",
       "src/renderer/src/pages/literature/LiteratureLibraryPage.render.test.tsx",

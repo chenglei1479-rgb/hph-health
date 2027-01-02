@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 const SEED = 0xd4ba9a11
 const ROW_COUNT = 240
 const JA_DISCLAIMER = '架空のデータによるデモです。実在の患者・研究結果ではありません'
-const FOOTER_MARK = 'ベースリオ デモ'
+const FOOTER_MARK = 'Baselio デモ'
 
 const AGE_BANDS = ['18-39', '40-64', '65-79', '80+']
 const SEXES = ['F', 'M']
@@ -111,7 +111,7 @@ const copyFor = (locale, stats) => {
             'これは学会抄録の画面を確認するための架空サンプルです。入力は合成した表だけです。'
           ),
           paragraph(
-            `方法：resources/demo-readmission/cohort.csv の合成行 ${stats.n} 件を、この端末上で集計しました。モデルは呼んでいません。readmitted_30d が 1 の行を再入院と数えています。`
+            `方法：この端末に用意した合成コホート ${stats.n} 件を、この端末上で集計しました。モデルは呼んでいません。30日以内の再入院として印が付いた行を再入院と数えています。`
           ),
           paragraph(
             `結果：合成行 ${stats.n} 件のうち、再入院の印が付いた行は ${stats.events} 件（${stats.rate}%）でした。`
@@ -126,9 +126,7 @@ const copyFor = (locale, stats) => {
           paragraph(
             '集計はこの端末の中だけで計算しています。ネットワークにもモデルにも送っていません。'
           ),
-          paragraph(
-            'すべての行の provenance は SYNTHETIC です。氏名、カルテ番号、生年月日はありません。'
-          )
+          paragraph('すべての行は架空の合成データです。氏名、カルテ番号、生年月日はありません。')
         ])
       ]
     }
@@ -141,7 +139,7 @@ const copyFor = (locale, stats) => {
         page('虚构样本：合成队列的30日再入院', disclaimer, [
           paragraph('这是用来查看学会摘要版式的虚构样本。输入只有合成表。'),
           paragraph(
-            `方法：在本机汇总 resources/demo-readmission/cohort.csv 的 ${stats.n} 行合成记录。没有调用模型。readmitted_30d 为 1 的行计为再入院。`
+            `方法：在本机汇总预先准备的 ${stats.n} 行合成记录。没有调用模型。标为30日内再入院的行计为再入院。`
           ),
           paragraph(
             `结果：${stats.n} 行合成记录中，标为再入院的有 ${stats.events} 行（${stats.rate}%）。`
@@ -154,7 +152,7 @@ const copyFor = (locale, stats) => {
         ]),
         page('本样本的范围', disclaimer, [
           paragraph('汇总只在本机计算，没有发往网络，也没有调用模型。'),
-          paragraph('每一行的 provenance 都是 SYNTHETIC。没有姓名、病历号或出生日期。')
+          paragraph('每一行都是虚构的合成数据。没有姓名、病历号或出生日期。')
         ])
       ]
     }
@@ -167,7 +165,7 @@ const copyFor = (locale, stats) => {
         page('虛構樣本：合成隊列的30日再入院', disclaimer, [
           paragraph('這是用來查看學會摘要版式的虛構樣本。輸入只有合成表。'),
           paragraph(
-            `方法：在本機彙總 resources/demo-readmission/cohort.csv 的 ${stats.n} 列合成紀錄。沒有呼叫模型。readmitted_30d 為 1 的列計為再入院。`
+            `方法：在本機彙總預先準備的 ${stats.n} 列合成紀錄。沒有呼叫模型。標為30日內再入院的列計為再入院。`
           ),
           paragraph(
             `結果：${stats.n} 列合成紀錄中，標為再入院的有 ${stats.events} 列（${stats.rate}%）。`
@@ -180,7 +178,7 @@ const copyFor = (locale, stats) => {
         ]),
         page('本樣本的範圍', disclaimer, [
           paragraph('彙總只在本機計算，沒有發往網路，也沒有呼叫模型。'),
-          paragraph('每一列的 provenance 都是 SYNTHETIC。沒有姓名、病歷號或出生日期。')
+          paragraph('每一列都是虛構的合成資料。沒有姓名、病歷號或出生日期。')
         ])
       ]
     }
@@ -312,7 +310,7 @@ const copyFor = (locale, stats) => {
           'This is a fictional sample for checking the conference-abstract screen. The only input is a synthetic table.'
         ),
         paragraph(
-          `Methods: ${stats.n} synthetic rows in resources/demo-readmission/cohort.csv were counted on this computer. No model was called. A row with readmitted_30d of 1 is counted as readmitted.`
+          `Methods: ${stats.n} synthetic rows from the fictional cohort on this computer were counted. No model was called. A row marked as readmitted within 30 days is counted as readmitted.`
         ),
         paragraph(
           `Results: of ${stats.n} synthetic rows, ${stats.events} were marked readmitted (${stats.rate}%).`
@@ -328,7 +326,7 @@ const copyFor = (locale, stats) => {
           'The counts were calculated on this computer. They were not sent over the network, and no model was called.'
         ),
         paragraph(
-          'Every row has provenance SYNTHETIC. There are no names, chart numbers, or birth dates.'
+          'Every row is fictional synthetic data. There are no names, chart numbers, or birth dates.'
         )
       ])
     ]

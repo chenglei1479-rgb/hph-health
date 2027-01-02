@@ -119,6 +119,12 @@ it('shows the fictional abstract without a model call and keeps the Japanese lin
   expect(container!.textContent).toContain(JA_LINE)
   expect(container!.textContent?.split(JA_LINE).length).toBe(7)
   expect(container!.querySelectorAll('[data-testid="sample-abstract-footer"]')).toHaveLength(3)
+  expect(container!.textContent).not.toContain('resources/demo-readmission/cohort.csv')
+  expect(container!.textContent).not.toContain('readmitted_30d')
+  expect(container!.textContent).not.toContain('provenance')
+  expect(container!.textContent).not.toContain('SYNTHETIC')
+  expect(container!.textContent).not.toContain('ベースリオ')
+  expect(container!.textContent).toContain('Baselio')
 
   const source = readFileSync('src/renderer/src/pages/home/SampleAbstractDialog.tsx', 'utf8')
   // Saving goes through the main-process Save As dialog: no fetch, no remote URL, and no

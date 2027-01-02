@@ -158,6 +158,7 @@
       "src/renderer/src/components/SessionPackageOperation.test.tsx",
       "src/renderer/src/pages/home/HomePage.persistence.test.tsx",
       "src/renderer/src/pages/home/HomePage.render.test.tsx",
+      "src/renderer/src/pages/home/HomePage.workflow-launch.render.test.tsx",
       "src/renderer/src/pages/workspace/session-plan/session-plan-resume.test.tsx",
       "src/renderer/src/pages/workspace/follow-notebook-scroll.test.ts",
       "src/renderer/src/pages/workspace/notebook-cell-utils.test.ts",

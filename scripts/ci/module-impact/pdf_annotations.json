@@ -485,6 +485,7 @@
       "src/renderer/src/lib/session-fork.test.ts",
       "src/renderer/src/pages/home/HomePage.persistence.test.tsx",
       "src/renderer/src/pages/home/HomePage.render.test.tsx",
+      "src/renderer/src/pages/home/HomePage.workflow-launch.render.test.tsx",
       "src/renderer/src/pages/settings/FileBrowserModal.render.test.tsx",
       "src/renderer/src/pages/settings/SkillsPanel.render.test.tsx",
       "src/renderer/src/pages/settings/SpecialistsPanel.render.test.tsx",
