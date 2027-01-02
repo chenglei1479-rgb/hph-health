@@ -1,7 +1,7 @@
 // §34 T3 — research-plan four-question checklist seed copy.
 //
 // The four blocks and their items used to be founder-supplied Japanese shown verbatim on the
-// mentor-prep (① 指導医と相談する準備) surface. #261: the copy is user-visible prose, so it is
+// mentor-prep (research-plan / RQ structuring) surface. #261: the copy is user-visible prose, so it is
 // translated like the chrome around it. The English source strings below are the i18n keys (AGENTS.md:
 // keys are the English source text, not semantic paths); the ids stay stable for storage.
 //
@@ -114,8 +114,7 @@ export const S34_RESEARCH_PLAN_CHECKLIST: readonly ResearchPlanChecklistBlock[] 
       },
       {
         id: 'pitfalls:sample-size',
-        label:
-          'No sample-size rationale (no statement that every case was included either)'
+        label: 'No sample-size rationale (no statement that every case was included either)'
       },
       { id: 'pitfalls:confounder-list', label: 'There is no list of candidate confounders' },
       {
@@ -133,11 +132,12 @@ export const S34_RESEARCH_PLAN_CHECKLIST: readonly ResearchPlanChecklistBlock[] 
       {
         id: 'pitfalls:ethics-section',
         label:
-          'The ethics and personal-information section is still empty while the plan is heading into consultation with the supervising physician'
+          'The ethics and personal-information section is still empty while the plan is heading into ethics review or co-investigator discussion'
       },
       {
         id: 'pitfalls:unshared-assumption',
-        label: 'Assumptions not yet shared with the supervising physician are left in the memo'
+        label:
+          'Assumptions not yet shared with co-investigators or the supervising physician are left in the memo'
       }
     ]
   },
@@ -161,17 +161,22 @@ export const S34_RESEARCH_PLAN_CHECKLIST: readonly ResearchPlanChecklistBlock[] 
         id: 'endpoints:timepoints',
         label: 'The time points (baseline / follow-up) are not aligned'
       },
-      { id: 'endpoints:composite', label: 'The components of the composite endpoint are not settled' }
+      {
+        id: 'endpoints:composite',
+        label: 'The components of the composite endpoint are not settled'
+      }
     ]
   },
   {
     id: 'confounding',
     title: '④ Confounding and missing data',
-    question: 'Can you explain confounding and missing data to your supervising physician with what you have?',
+    question:
+      'Can you explain confounding and missing data to co-investigators or a supervising physician with what you have?',
     items: [
       {
         id: 'confounding:candidate-list',
-        label: 'The candidate confounder list is not written for the supervising physician'
+        label:
+          'The candidate confounder list is not written for co-investigators or the supervising physician'
       },
       {
         id: 'confounding:missing-mechanism',

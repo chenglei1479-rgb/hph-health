@@ -29,7 +29,7 @@ const renderLaunchpad = async (
   return { host, root, select }
 }
 
-it('shows three primary entries in order and keeps the six research entries behind one home control', async () => {
+it('shows three primary entries in order and keeps the research-step entries behind one home control', async () => {
   initI18n('en')
   const { host, root, select } = await renderLaunchpad()
   try {
@@ -38,9 +38,10 @@ it('shows three primary entries in order and keeps the six research entries behi
     const step2 = host.querySelector('[data-testid="entry-step-2"]')
     expect(step2?.textContent).toContain('Step 2')
     expect(step2?.textContent).toContain('Choose where to begin')
-    expect(step2?.textContent).toContain('Prepare to consult your supervising doctor')
     expect(step2?.textContent).toContain('Analyze your own data')
     expect(step2?.textContent).toContain('Prepare a conference abstract or paper')
+    expect(step2?.textContent).toContain('Structure the research plan and research question')
+    expect(step2?.textContent).not.toContain('Prepare to consult your supervising doctor')
     expect(host.querySelector('[data-testid="home-patient-data-note-text"]')?.textContent).toBe(
       'Pre-send checks and restrictions help prevent sending direct identifiers such as names and patient IDs. This is not an absolute guarantee.'
     )
@@ -55,7 +56,7 @@ it('shows three primary entries in order and keeps the six research entries behi
       [...host.querySelectorAll('[data-home-entry]')].map((card) =>
         card.getAttribute('data-home-entry')
       )
-    ).toEqual(['mentor-prep', 'analyze-data', 'write-abstract'])
+    ).toEqual(['analyze-data', 'write-abstract', 'mentor-prep'])
     expect(host.textContent).not.toContain('Aggregated results only; source data is not included')
     expect(host.textContent).toContain('This pack does not load patient data.')
     expect(host.querySelector('[data-testid="continue-project"]')).toBeNull()
@@ -67,22 +68,31 @@ it('shows three primary entries in order and keeps the six research entries behi
     const toggle = host.querySelector<HTMLButtonElement>('[data-testid="start-from-step"]')
     expect(toggle?.getAttribute('aria-expanded')).toBe('false')
     expect(toggle?.textContent).toContain(
-      'Start from a step (literature, planning, analysis, and more)'
+      'Start from a step (literature, planning, analysis, review, and more)'
     )
     expect(host.querySelector('[data-testid="export-raw-data"]')).toBeNull()
     expect(host.querySelector('[data-testid="export-notebook"]')).toBeNull()
     expect(host.querySelector('[data-testid="export-chat"]')).toBeNull()
 
-    const primary = ['mentor-prep', 'analyze-data', 'write-abstract'].map((id) =>
+    const primary = ['analyze-data', 'write-abstract', 'mentor-prep'].map((id) =>
       host.querySelector<HTMLButtonElement>(`[data-testid="home-entry-${id}"]`)
     )
     expect(primary.every((button) => button?.disabled)).toBe(true)
+    const senior = ['reviewer-response', 'draft-review'].map((id) =>
+      host.querySelector<HTMLButtonElement>(`[data-testid="home-senior-entry-${id}"]`)
+    )
+    expect(senior.every((button) => button?.disabled)).toBe(true)
+    expect(host.textContent).toContain('Respond to reviewers and revise the English manuscript')
+    expect(host.textContent).toContain('Review colleague and trainee drafts')
 
     await act(async () => host.querySelector<HTMLButtonElement>('button')!.click())
     expect(primary.every((button) => button && !button.disabled)).toBe(true)
+    expect(senior.every((button) => button && !button.disabled)).toBe(true)
     await act(async () => primary[0]!.click())
     await act(async () => primary[1]!.click())
     await act(async () => primary[2]!.click())
+    await act(async () => senior[0]!.click())
+    await act(async () => senior[1]!.click())
     await act(async () => toggle!.click())
     const entries = [
       'novelty',
@@ -90,9 +100,11 @@ it('shows three primary entries in order and keeps the six research entries behi
       'protocol',
       'analysis',
       'manuscript',
-      'academic-english'
+      'academic-english',
+      'reviewer-response',
+      'draft-review'
     ].map((id) => host.querySelector<HTMLButtonElement>(`[data-testid="research-entry-${id}"]`))
-    expect(entries).toHaveLength(6)
+    expect(entries).toHaveLength(8)
     expect(toggle?.getAttribute('aria-expanded')).toBe('true')
     expect(entries.every((button) => button && !button.disabled)).toBe(true)
     const analysisStep = host.querySelector<HTMLButtonElement>(
@@ -101,9 +113,11 @@ it('shows three primary entries in order and keeps the six research entries behi
     await act(async () => analysisStep!.click())
     await act(async () => entries[1]!.click())
     expect(select.mock.calls.map(([workflow]) => workflow)).toEqual([
-      'mentor-pack',
       'analysis',
       'writing-pack',
+      'mentor-pack',
+      'reviewer-response',
+      'draft-review',
       'analysis',
       'evidence'
     ])
@@ -120,10 +134,13 @@ it('follows the language switcher for pack copy instead of forcing Japanese', as
   initI18n('ja')
   const japanese = await renderLaunchpad()
   try {
-    expect(japanese.host.textContent).toContain('ステップから始める（文献・計画・解析など）')
-    expect(japanese.host.textContent).toContain('指導医と相談する準備')
+    expect(japanese.host.textContent).toContain('ステップから始める（文献・計画・解析・査読など）')
+    expect(japanese.host.textContent).toContain('研究計画書・RQを整理する')
     expect(japanese.host.textContent).toContain('自分のデータを解析する')
     expect(japanese.host.textContent).toContain('学会抄録・論文の下書き')
+    expect(japanese.host.textContent).toContain('査読コメント対応・英語論文の推敲')
+    expect(japanese.host.textContent).toContain('共著者・若手の抄録・解析結果を確認する')
+    expect(japanese.host.textContent).not.toContain('指導医と相談する準備')
     expect(
       japanese.host.querySelector('[data-testid="home-patient-data-note-text"]')?.textContent
     ).toBe(
@@ -135,14 +152,18 @@ it('follows the language switcher for pack copy instead of forcing Japanese', as
     expect(
       japanese.host.querySelector('[data-testid="home-entry-description-analyze-data"]')
         ?.textContent
-    ).toBe('統計計画を確認し、表・図・コードを作成します。')
+    ).toBe(
+      'データをクリーニングし、Table 1、単変量・多変量解析、Kaplan-Meier曲線を、監査可能なコードとともに作成します。'
+    )
     expect(
       japanese.host.querySelector('[data-testid="home-entry-analyze-data"]')?.textContent
     ).not.toContain('再現可能な解析を実行します')
     expect(
       japanese.host.querySelector('[data-testid="home-entry-description-write-abstract"]')
         ?.textContent
-    ).toContain('学会抄録・短い論文の草稿を作成し、確認します。')
+    ).toContain(
+      '構成に沿った国内学会抄録または英語論文の草稿を作成し、文献と査読コメントを確認します。'
+    )
     expect(
       japanese.host.querySelector('[data-testid="home-entry-write-abstract"]')?.textContent
     ).not.toContain('締め切り向けの短い原稿')
@@ -168,10 +189,11 @@ it('follows the language switcher for pack copy instead of forcing Japanese', as
   initI18n('zh-Hans')
   const chinese = await renderLaunchpad()
   try {
-    expect(chinese.host.textContent).toContain('从步骤开始（文献、计划、分析等）')
-    expect(chinese.host.textContent).toContain('准备与指导医师咨询')
+    expect(chinese.host.textContent).toContain('从步骤开始（文献、计划、分析、审稿等）')
+    expect(chinese.host.textContent).toContain('整理研究计划与研究问题')
     expect(chinese.host.textContent).toContain('分析自己的数据')
     expect(chinese.host.textContent).toContain('准备学会摘要或论文')
+    expect(chinese.host.textContent).not.toContain('准备与指导医师咨询')
     expect(
       chinese.host.querySelector('[data-testid="home-patient-data-note-text"]')?.textContent
     ).toBe('为防止发送姓名、患者编号等直接标识符，设有发送前检查与限制。这不是绝对保证。')
@@ -180,14 +202,14 @@ it('follows the language switcher for pack copy instead of forcing Japanese', as
     ).not.toContain('指导医师会议用的一页材料')
     expect(
       chinese.host.querySelector('[data-testid="home-entry-description-analyze-data"]')?.textContent
-    ).toBe('确认统计方案后，生成表格、图形与代码。')
+    ).toBe('清洗数据后，生成 Table 1、单因素与多因素分析以及 Kaplan-Meier 曲线，并保留可审计代码。')
     expect(
       chinese.host.querySelector('[data-testid="home-entry-analyze-data"]')?.textContent
     ).not.toContain('确认统计计划后再运行可复现分析')
     expect(
       chinese.host.querySelector('[data-testid="home-entry-description-write-abstract"]')
         ?.textContent
-    ).toContain('起草学会摘要或短篇论文，供人工复核。')
+    ).toContain('起草结构化的国内学会摘要或英文论文，并核对文献与审稿意见。')
     expect(
       chinese.host.querySelector('[data-testid="home-entry-write-abstract"]')?.textContent
     ).not.toContain('面向截止日期的短稿')
@@ -200,6 +222,7 @@ it('follows the language switcher for pack copy instead of forcing Japanese', as
     expect(chinese.host.textContent).toContain('此交付包不读取患者数据。')
     expect(chinese.host.textContent).not.toContain('ステップから始める')
     expect(chinese.host.textContent).not.toContain('指導医と相談する準備')
+    expect(chinese.host.textContent).not.toContain('研究計画書・RQを整理する')
     expect(chinese.host.textContent).not.toContain('このパックは患者データを読み込みません。')
     expect(
       chinese.host.querySelector('[data-testid="research-use-disclaimer"]')?.textContent
@@ -213,7 +236,7 @@ it('follows the language switcher for pack copy instead of forcing Japanese', as
   const german = await renderLaunchpad()
   try {
     expect(german.host.textContent).toContain(
-      'Mit einem Schritt beginnen (Literatur, Planung, Analyse und mehr)'
+      'Mit einem Schritt beginnen (Literatur, Planung, Analyse, Begutachtung und mehr)'
     )
     expect(german.host.textContent).not.toContain('ステップから始める')
     expect(german.host.textContent).not.toContain('このパックは患者データを読み込みません。')

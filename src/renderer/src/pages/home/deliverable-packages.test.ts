@@ -29,9 +29,8 @@ it('keeps the three research deliverable packages', () => {
 
 it('routes deliverable text through the PHI gate hook without sending it', () => {
   const source = readFileSync(new URL('./deliverable-packages.ts', import.meta.url), 'utf8')
-  expect(source).toContain('TODO(phi-gate)')
-  expect(source).toContain('releaseModelText')
-  expect(source).toContain('src/main/phi/gate.ts')
+  expect(source).toContain('releasePromptContent')
+  expect(source).toContain('guardProviderBody')
   expect(source).not.toContain("from '../../../main/phi")
   expect(source).not.toContain('from "../../main/phi')
   const home = readFileSync(new URL('./HomePage.tsx', import.meta.url), 'utf8')

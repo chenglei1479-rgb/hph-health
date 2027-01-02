@@ -10,7 +10,7 @@
 
 /** §34.2 ① — research-design / selection-exclusion / endpoint / confounding checklist. */
 export const S34_2_RESEARCH_DESIGN_CHECKLIST =
-  'This feature helps by presenting a checklist of the points commonly checked for study design, selection and exclusion, endpoints, and confounding or missing data. It does not judge or guarantee suitability for a high-impact journal or the chances of acceptance. The final decision belongs to you and your supervising physician.'
+  'This feature helps by presenting a checklist of the points commonly checked for study design, selection and exclusion, endpoints, and confounding or missing data. It does not judge or guarantee suitability for a high-impact journal or the chances of acceptance. The final decision belongs to the research lead and co-investigators.'
 
 /** §34.2 ② — protocol / explanatory-document drafting. */
 export const S34_2_PROTOCOL_DRAFTING =
@@ -18,4 +18,4 @@ export const S34_2_PROTOCOL_DRAFTING =
 
 /** §34.2 ③ — literature / guideline-based points to consider. */
 export const S34_2_LITERATURE_POINTS =
-  'The points and check items presented are prompts for consideration based on sources in the literature and guidelines. They do not conclude anything about novelty, clinical value or data availability. You and your supervising physician decide whether to adopt them. Guideline and paper bodies are not reproduced in the product; only source links and titles are shown.'
+  'The points and check items presented are prompts for consideration based on sources in the literature and guidelines. They do not conclude anything about novelty, clinical value or data availability. The research lead and co-investigators decide whether to adopt them. Guideline and paper bodies are not reproduced in the product; only source links and titles are shown.'

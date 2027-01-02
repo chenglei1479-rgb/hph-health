@@ -5,7 +5,7 @@ type Translate = (key: string) => string
 export const deliveryPackTitle = (t: Translate, id: DeliveryPackId): string => {
   switch (id) {
     case 'mentor-pack':
-      return t('Mentor discussion pack')
+      return t('Research plan and RQ pack')
     case 'consultation-pack':
       return t('Data audit and statistical consultation pack')
     case 'writing-pack':
