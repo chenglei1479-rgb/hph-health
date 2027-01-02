@@ -256,7 +256,8 @@ describe.runIf(platformSupported)('Notebook filesystem enforcement', () => {
   it.runIf(process.platform === 'linux')(
     'starts when an absent provider configuration is outside tmp and home',
     async () => {
-      const profileRoot = await mkdtemp(join(process.cwd(), 'open-science-absent-profile-'))
+      const scratchRoot = existsSync('/dev/shm') ? '/dev/shm' : tmpdir()
+      const profileRoot = await mkdtemp(join(scratchRoot, 'open-science-absent-profile-'))
       const workspace = join(profileRoot, 'workspace')
       const config = join(profileRoot, 'profile-config', 'claude')
       await mkdir(workspace)
