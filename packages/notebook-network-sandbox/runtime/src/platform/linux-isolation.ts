@@ -253,7 +253,15 @@ const linuxLaunch = async (request: LinuxLaunchRequest): Promise<LinuxLaunch> =>
         (grantedRoot) => !contains(grantedRoot, root) && !contains(root, grantedRoot)
       )
     if (alreadyHidden) continue
-    if (pathIsDirectory(root)) argumentsList.push('--tmpfs', root)
+    if (!existsSync(root)) {
+      // A missing deny target has nothing to hide. Asking bubblewrap to create the mount
+      // point fails when the parent sits on the read-only `/` bind, which is the live
+      // profile layout (`<configDir>/claude` outside `/tmp` and `$HOME`). If a writable
+      // grant covers the path, create the mount point so the sandbox still cannot invent it.
+      if (!layout.readWriteRoots.some((grantedRoot) => contains(grantedRoot, root))) continue
+      argumentsList.push('--dir', root)
+    }
+    if (pathIsDirectory(root) || !existsSync(root)) argumentsList.push('--tmpfs', root)
     else argumentsList.push('--ro-bind', '/dev/null', root)
   }
   // Bind explicitly writable children before sealing the anonymous temp mounts. bubblewrap applies

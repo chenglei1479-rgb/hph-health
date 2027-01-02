@@ -253,6 +253,48 @@ describe.runIf(platformSupported)('Notebook filesystem enforcement', () => {
     }
   )
 
+  it.runIf(process.platform === 'linux')(
+    'starts when an absent provider configuration is outside tmp and home',
+    async () => {
+      const profileRoot = await mkdtemp(join(process.cwd(), 'open-science-absent-profile-'))
+      const workspace = join(profileRoot, 'workspace')
+      const config = join(profileRoot, 'profile-config', 'claude')
+      await mkdir(workspace)
+      await mkdir(join(profileRoot, 'profile-config'))
+      const sandbox = new NotebookNetworkSandbox({
+        policy: { allowedDomains: [], deniedDomains: [] },
+        resources: { root: resolve(import.meta.dirname, '../vendor') }
+      })
+
+      try {
+        await sandbox.initialize()
+        const wrapped = await sandbox.wrap({
+          command: 'printf started > result.txt',
+          cwd: workspace,
+          env: { PATH: '/usr/bin:/bin' },
+          filesystem: {
+            readOnlyRoots: ['/bin', '/usr/bin'],
+            readWriteRoots: [workspace],
+            deniedReadRoots: [config],
+            deniedWriteRoots: [config]
+          },
+          onNetworkAccessRequest: async () => false
+        })
+        const result = await run(wrapped, workspace)
+        const diagnostic = wrapped.annotateStderr(result.stderr)
+        await wrapped.cleanup('exit', { processesTerminated: true })
+
+        expect(result.code, diagnostic).toBe(0)
+        expect(result.stderr).not.toContain("Can't create file")
+        await expect(readFile(join(workspace, 'result.txt'), 'utf8')).resolves.toBe('started')
+        await expect(readFile(config)).rejects.toMatchObject({ code: 'ENOENT' })
+      } finally {
+        await sandbox.dispose()
+        await rm(profileRoot, { recursive: true, force: true })
+      }
+    }
+  )
+
   it.runIf(process.platform === 'linux').each(['file', 'directory', 'ancestor'])(
     'keeps an exposed protected %s unreadable',
     async (kind) => {

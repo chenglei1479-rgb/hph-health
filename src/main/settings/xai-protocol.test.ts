@@ -274,6 +274,77 @@ describe('xAI protocol projection', () => {
     })
   })
 
+  it('omits null reasoning content on replayed Codex items without dropping ciphertext', () => {
+    const body = {
+      model: 'grok-4.7',
+      input: [
+        { role: 'user', content: 'Generate a chart.' },
+        {
+          type: 'reasoning',
+          id: 'rs_1',
+          summary: [{ type: 'summary_text', text: 'Plan the figure.' }],
+          content: null,
+          encrypted_content: 'cipher-1'
+        },
+        {
+          type: 'function_call',
+          call_id: 'call_1',
+          name: 'notebook_execute',
+          arguments: '{}'
+        },
+        { type: 'function_call_output', call_id: 'call_1', output: 'ok' }
+      ]
+    }
+    const original = structuredClone(body)
+
+    expect(sanitizeXaiResponsesRequest(body)).toEqual({
+      model: 'grok-4.7',
+      input: [
+        { role: 'user', content: 'Generate a chart.' },
+        {
+          type: 'reasoning',
+          id: 'rs_1',
+          summary: [{ type: 'summary_text', text: 'Plan the figure.' }],
+          encrypted_content: 'cipher-1'
+        },
+        {
+          type: 'function_call',
+          call_id: 'call_1',
+          name: 'notebook_execute',
+          arguments: '{}'
+        },
+        { type: 'function_call_output', call_id: 'call_1', output: 'ok' }
+      ]
+    })
+    expect(body).toEqual(original)
+  })
+
+  it('omits other null reasoning sequence fields and keeps populated reasoning content', () => {
+    expect(
+      sanitizeXaiResponsesRequest({
+        model: 'grok-4.7',
+        input: [
+          {
+            type: 'reasoning',
+            id: 'rs_2',
+            summary: null,
+            content: [{ type: 'reasoning_text', text: 'step' }],
+            encrypted_content: null
+          }
+        ]
+      })
+    ).toEqual({
+      model: 'grok-4.7',
+      input: [
+        {
+          type: 'reasoning',
+          id: 'rs_2',
+          content: [{ type: 'reasoning_text', text: 'step' }]
+        }
+      ]
+    })
+  })
+
   it('omits Chat Completions reasoning_effort none when projecting grok-4.7', () => {
     expect(
       chatToResponses(

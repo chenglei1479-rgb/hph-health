@@ -728,6 +728,64 @@ describe('provider protocol regression edge contracts', () => {
     expect(request).toEqual(original)
   })
 
+  it('omits Codex reasoning content null on multi-turn xAI OAuth tool replay', async () => {
+    const upstream = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        id: 'resp_chart',
+        status: 'completed',
+        output: [{ type: 'message', content: [{ type: 'output_text', text: 'ok' }] }],
+        usage: { input_tokens: 4, output_tokens: 1 }
+      })
+    )
+    const request = {
+      model: 'grok-4.7',
+      stream: false,
+      input: [
+        { role: 'user', content: 'Generate a Notebook chart.' },
+        {
+          type: 'reasoning',
+          id: 'rs_chart',
+          summary: [{ type: 'summary_text', text: 'Load figure-style, then plot.' }],
+          content: null,
+          encrypted_content: 'cipher-chart'
+        },
+        {
+          type: 'function_call',
+          call_id: 'call_chart',
+          name: 'notebook_execute',
+          arguments: '{"code":"print(1)"}'
+        },
+        { type: 'function_call_output', call_id: 'call_chart', output: '1' }
+      ],
+      tools: [{ type: 'function', name: 'notebook_execute', parameters: { type: 'object' } }],
+      tool_choice: 'auto'
+    }
+    const original = structuredClone(request)
+    const response = await post(
+      new NativeResponsesCompatibilityProxy(
+        {
+          baseUrl: 'https://api.x.ai/v1',
+          model: 'grok-4.7',
+          sanitizeRequest: sanitizeXaiResponsesRequest
+        },
+        upstream
+      ),
+      '/responses',
+      request
+    )
+    expect(response.status).toBe(200)
+    await response.text()
+    const sent = JSON.parse(String(upstream.mock.calls[0]?.[1]?.body))
+    expect(sent.input[1]).toEqual({
+      type: 'reasoning',
+      id: 'rs_chart',
+      summary: [{ type: 'summary_text', text: 'Load figure-style, then plot.' }],
+      encrypted_content: 'cipher-chart'
+    })
+    expect(sent.input[1]).not.toHaveProperty('content')
+    expect(request).toEqual(original)
+  })
+
   it('drops tool_choice on tool-less xAI OAuth turns used by PDF agent translation', async () => {
     const upstream = vi.fn<typeof fetch>(async () =>
       Response.json({

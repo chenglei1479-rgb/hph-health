@@ -88,6 +88,24 @@ const omitUnsupportedXaiReasoningNone = (sanitized: Json): void => {
   else sanitized.reasoning = reasoning
 }
 
+// Codex 0.157+ replays reasoning items with `"content": null` when the provider omitted the field.
+// xAI deserializes `content` as a sequence and rejects null with HTTP 422. `summary` is the same
+// shape; `encrypted_content` is nullable in the OpenAI schema but a null replay is still unused.
+const omitNullXaiReasoningFields = (input: unknown): unknown => {
+  if (!Array.isArray(input)) return input
+  return input.map((item) => {
+    if (!object(item) || item.type !== 'reasoning') return item
+    if (item.content !== null && item.summary !== null && item.encrypted_content !== null) {
+      return item
+    }
+    const sanitized = { ...item }
+    if (sanitized.content === null) delete sanitized.content
+    if (sanitized.summary === null) delete sanitized.summary
+    if (sanitized.encrypted_content === null) delete sanitized.encrypted_content
+    return sanitized
+  })
+}
+
 const xaiRequestHasTools = (tools: unknown): boolean => Array.isArray(tools) && tools.length > 0
 
 // xAI rejects `tool_choice` when `tools` is missing or empty. Codex always sends tool_choice=auto,
@@ -120,7 +138,7 @@ export const sanitizeXaiResponsesRequest = (body: Json): Json => {
     sanitized.tools = stripXaiHostedWebSearchTools(sanitized.tools)
   }
   if (sanitized.input !== undefined) {
-    sanitized.input = stripXaiHostedWebSearchInput(sanitized.input)
+    sanitized.input = omitNullXaiReasoningFields(stripXaiHostedWebSearchInput(sanitized.input))
   }
   omitUnsupportedXaiReasoningNone(sanitized)
   dropXaiToolChoiceWithoutTools(sanitized)

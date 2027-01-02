@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { NotebookExecutionStopError } from '../../shared/notebook-execution-error'
@@ -63,6 +63,12 @@ import {
   shellRuntimePlatform
 } from './shell-runtime'
 import { startWorkingFileObservation } from './working-file-observer'
+
+const protectedClaudeConfigDir = (configRoot: string): string => {
+  const configDir = getAppClaudeConfigDir(configRoot)
+  mkdirSync(configDir, { recursive: true })
+  return configDir
+}
 
 type NotebookControlResult = Pick<
   NotebookSessionExecutionResult,
@@ -908,7 +914,7 @@ class NotebookExecutionOwner {
                       ...this.fileEvidenceLocation(session),
                       runtimeRoot: session.runtimeRoot,
                       protectedDirs: [
-                        getAppClaudeConfigDir(this.options.configRoot),
+                        protectedClaudeConfigDir(this.options.configRoot),
                         ...helperPlan.protectedGenerationRoots
                       ],
                       timeoutMs: request.timeoutMs,
@@ -1385,7 +1391,7 @@ class NotebookExecutionOwner {
                   dataRoot: session.dataRoot,
                   ...this.fileEvidenceLocation(session),
                   runtimeRoot: session.runtimeRoot,
-                  protectedDirs: [getAppClaudeConfigDir(this.options.configRoot)],
+                  protectedDirs: [protectedClaudeConfigDir(this.options.configRoot)],
                   timeoutMs: request.timeoutMs,
                   signal,
                   mcpRpcEndpoint: mcpRpc?.endpoint,
@@ -1481,7 +1487,7 @@ class NotebookExecutionOwner {
     const runtimeRoot = session.runtimeRoot
     const handoffDir = join(session.notebookSessionRoot, 'handoff')
     const inputRoot = this.inputRoot(session)
-    const protectedDirs = [getAppClaudeConfigDir(this.options.configRoot)]
+    const protectedDirs = [protectedClaudeConfigDir(this.options.configRoot)]
     const environment = buildShellEnv(
       handoffDir,
       shellRuntimePlatform(runtimeBinding, platform),
