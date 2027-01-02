@@ -87,7 +87,7 @@ it('keeps the existing mentor-pack hard rule and input notice', async () => {
   const notice = document.body.querySelector('[data-testid="mentor-pack-input-notice"]')
   expect(notice?.textContent).toContain('This pack does not load patient data.')
   expect(notice?.textContent).toContain(
-    'Do not paste individual patient data. Keep the consultation to the study design and a summary of aggregate results.'
+    'Do not paste individual patient data. Keep this pack to the research question, study design, ethics outline, and a summary of aggregate results.'
   )
 })
 

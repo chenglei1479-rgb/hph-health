@@ -1,6 +1,6 @@
 ---
 name: research-deliverables
-description: Prepare a fixed mentor discussion pack, data audit and statistical consultation pack, or conference abstract/English draft from supplied and verified research evidence. Confirm inputs, checklist and human review; never infer executed statistics or approval.
+description: Prepare a fixed research-plan and RQ pack, data audit and statistical consultation pack, or conference abstract/English draft from supplied and verified research evidence. Confirm inputs, checklist and human review; never infer executed statistics or approval.
 license: Apache-2.0
 category: research
 ---
@@ -11,18 +11,20 @@ Use the user's selected language. The package mode is recorded in the project co
 
 Before work, present the required inputs and fixed output checklist below. Ask for missing inputs together. Use only authorized data and available capabilities. Do not upload patient identifiers, make external submissions, or silently broaden the study. Keep synthetic provenance visibly SYNTHETIC. Researcher confirmation of the design/statistical plan and execution must remain explicit; a plan file is not approval.
 
-## mentor-pack: mentor discussion pack
+## mentor-pack: research plan and RQ pack
 
-Required: research question/population/outcome, intended study design, available data or evidence, and the mentor's decision to be supported. If the question is unsettled, prepare options as a provisional brief. Literature retrieval needs an agreed search scope; report sources not searched.
+The saved package id remains `mentor-pack` so existing sessions keep working. Treat it as research-plan and research-question structuring for ethics-committee outlines, grant aims, and study design. Junior doctors may also use it to prepare a structured brief for supervisor discussion.
+
+Required: research question/population/outcome, intended study design, available data or evidence, and the decision the research lead needs to support (ethics outline, grant aims, or supervisor discussion). If the question is unsettled, prepare options as a provisional brief. Literature retrieval needs an agreed search scope; report sources not searched.
 
 Fixed outputs:
 
-1. `01_mentor_brief.md`: approximately one page with the question, rationale, feasibility, tentative novelty and limitations.
+1. `01_research_plan_brief.md`: approximately one page with the question, rationale, feasibility, tentative novelty, ethics-committee headings, grant aims, and limitations. Keep the legacy filename `01_mentor_brief.md` only when continuing an older session that already uses it.
 2. `02_evidence.csv`: source title/year/PMID/DOI when verified, link, study population/design, relevant finding and verification status. Supplied but unverified evidence stays labeled unverified; never manufacture a minimum number of studies.
 3. `03_study_options.md`: feasible design options, inputs, endpoint definitions, major biases and unresolved decisions.
-4. `04_mentor_questions.md`: prioritized questions and decisions requiring mentor/researcher review.
+4. `04_open_questions.md`: prioritized questions and decisions requiring research-lead, co-investigator, or supervisor review. Keep the legacy filename `04_mentor_questions.md` only when continuing an older session that already uses it.
 
-Ready for review only when all four outputs exist or a missing component is explicitly listed as blocked. No statistical execution is required. Tentative novelty is not a proven absence of prior work.
+Ready for review only when all four outputs exist or a missing component is explicitly listed as blocked. No statistical execution is required. Tentative novelty is not a proven absence of prior work. Do not claim ethics approval or grant success.
 
 ## consultation-pack: data audit and statistical consultation pack
 
@@ -53,7 +55,7 @@ Do not export raw data, Notebook outputs that contain individual rows, or chat h
 
 ## writing-pack: conference abstract or English draft
 
-Required: choose conference abstract or English manuscript sections; supplied verified study design/methods/results, target venue and length/structure if known. Ask once which format is wanted. Target requirements must be supplied or checked against available official instructions; otherwise use general format and label venue requirements unverified. English is the target draft language; explain review notes in the user's language.
+Required: choose a Japanese conference abstract or English manuscript sections; supplied verified study design/methods/results, target venue and length/structure if known. Ask once which format is wanted. For Japanese abstracts, follow structured headings and the venue character or word limit when known. Target requirements must be supplied or checked against available official instructions; otherwise use general format and label venue requirements unverified. English manuscript drafting and polishing keep the user's language for review notes. If reviewer comments are supplied, include a point-by-point response map.
 
 Fixed outputs:
 

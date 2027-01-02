@@ -22,7 +22,7 @@ const checkStateOf = (draft: ResearchPlanChecklistDraft, itemId: string): Resear
   draft.checks[itemId] ?? DEFAULT_RESEARCH_PLAN_CHECK_STATE
 
 /**
- * §34 T3 — the four-question research-plan checklist on the mentor-prep (① 指導医と相談する準備)
+ * §34 T3 — the four-question research-plan checklist on the mentor-prep (research-plan / RQ)
  * surface. The seed copy is translated since #261: each English source string is the i18n key, the
  * item ids stay stable for the stored draft, and the ① disclaimer goes through `t` like the chrome.
  */

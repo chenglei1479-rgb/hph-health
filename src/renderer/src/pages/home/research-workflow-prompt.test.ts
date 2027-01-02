@@ -36,9 +36,29 @@ it('stores analysis instructions and the mode line in agent context', () => {
   const context = workflowAgentContextPrefix(t, 'analysis')
   expect(context).toContain(WORKFLOW_MODE_ANALYSIS_LINE)
   expect(context).toContain('For data analysis, ask the researcher')
+  expect(context).toContain('Table 1 baseline characteristics')
+  expect(context).toContain('Kaplan-Meier survival curves')
   expect(visibleResearchPrompt(t, 'analysis', 'theme')).not.toContain(
     'For data analysis, ask the researcher'
   )
+})
+
+it('keeps the mentor-pack id while instructing research-plan and RQ structuring', () => {
+  const context = workflowAgentContextPrefix(t, 'mentor-pack')
+  expect(context).toContain('Package mode: mentor-pack')
+  expect(context).toContain('Research plan and RQ pack')
+  expect(context).toContain('ethics-committee or IRB outline')
+  expect(visibleResearchPrompt(t, 'mentor-pack', 'theme')).toContain('Research plan and RQ pack')
+  expect(visibleResearchPrompt(t, 'mentor-pack', 'theme')).not.toContain('Mentor discussion pack')
+})
+
+it('adds reviewer-response and draft-review instructions without a package mode', () => {
+  const reviewer = workflowAgentContextPrefix(t, 'reviewer-response')
+  const review = workflowAgentContextPrefix(t, 'draft-review')
+  expect(reviewer).toContain('point-by-point reply')
+  expect(reviewer).not.toContain('Package mode:')
+  expect(review).toContain('supervising researcher')
+  expect(review).not.toContain('Package mode:')
 })
 
 it('moves the latest mode line to the end when a follow-up is merged', () => {

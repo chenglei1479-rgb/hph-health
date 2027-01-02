@@ -1921,7 +1921,7 @@ describe('HomePage recent session ordering', () => {
       [...container.querySelectorAll('[data-home-entry]')].map((entry) =>
         entry.getAttribute('data-home-entry')
       )
-    ).toEqual(['mentor-prep', 'analyze-data', 'write-abstract'])
+    ).toEqual(['analyze-data', 'write-abstract', 'mentor-prep'])
     expect(container.querySelector('[data-testid="export-statistician-package"]')).toBeNull()
     expect(container.querySelector('[data-testid="delete-local-copies"]')).toBeNull()
     expect(container.querySelector('[data-testid="delete-device-patient-data"]')).toBeNull()

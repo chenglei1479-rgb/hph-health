@@ -28,7 +28,7 @@ export const loadResearchPlanChecklistDraft = (
     if (!raw) return emptyResearchPlanChecklistDraft()
     return normalizeResearchPlanChecklistDraft(JSON.parse(raw))
   } catch {
-    // A malformed or unreadable draft must not break the mentor-prep surface.
+    // A malformed or unreadable draft must not break the research-plan surface.
     return emptyResearchPlanChecklistDraft()
   }
 }

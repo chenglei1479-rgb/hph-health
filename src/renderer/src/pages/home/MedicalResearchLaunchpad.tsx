@@ -5,7 +5,9 @@ import {
   ChevronDown,
   ClipboardCheck,
   FilePenLine,
+  FileSearch,
   Languages,
+  MessageSquareReply,
   Search,
   ShieldCheck,
   type LucideIcon
@@ -28,6 +30,7 @@ import {
   homeWarningClassName
 } from './home-layout'
 import { homePrimaryEntries, type HomePrimaryEntryId } from './home-primary-entries'
+import { homeSeniorEntries } from './home-senior-entries'
 import { nextStepAfter } from '../../../../shared/deliverable-next-step'
 import { dismissPackDeliveryHomeCard, usePackDeliveryLedger } from './pack-delivery-ledger'
 import { PackNextStepCard } from './PackNextStepCard'
@@ -48,6 +51,8 @@ export type MedicalResearchWorkflow =
   | 'analysis'
   | 'manuscript'
   | 'academic-english'
+  | 'reviewer-response'
+  | 'draft-review'
 
 type WorkflowCard = {
   id: MedicalResearchWorkflow
@@ -61,9 +66,9 @@ type MedicalResearchLaunchpadProps = {
 }
 
 const ENTRY_ICONS: Record<HomePrimaryEntryId, LucideIcon> = {
-  'mentor-prep': BookOpenCheck,
   'analyze-data': ChartNoAxesCombined,
-  'write-abstract': FilePenLine
+  'write-abstract': FilePenLine,
+  'mentor-prep': ClipboardCheck
 }
 
 const MedicalResearchLaunchpad = ({
@@ -85,6 +90,7 @@ const MedicalResearchLaunchpad = ({
     ...entry,
     icon: ENTRY_ICONS[entry.id]
   }))
+  const seniorEntries = homeSeniorEntries(t)
   const workflows: WorkflowCard[] = [
     {
       id: 'novelty',
@@ -103,14 +109,16 @@ const MedicalResearchLaunchpad = ({
     {
       id: 'protocol',
       title: t('Study planning'),
-      description: t('Convert a research question into an editable study protocol.'),
+      description: t(
+        'Convert a research question into an editable study protocol, ethics outline, and grant aims.'
+      ),
       icon: ClipboardCheck
     },
     {
       id: 'analysis',
       title: t('Data analysis'),
       description: t(
-        'Upload a fictional CSV, review variables and missingness, approve a statistical plan, then create reproducible tables, figures, and code.'
+        'Upload a fictional CSV, clean the data, approve a statistical plan, then create Table 1, regression results, Kaplan-Meier curves, and reproducible code.'
       ),
       icon: ChartNoAxesCombined
     },
@@ -127,6 +135,22 @@ const MedicalResearchLaunchpad = ({
         'Convert Japanese research notes into section-aware academic English; preserve meaning and flag missing context.'
       ),
       icon: Languages
+    },
+    {
+      id: 'reviewer-response',
+      title: t('Respond to reviewers and revise the English manuscript'),
+      description: t(
+        'Organize reviewer comments, draft point-by-point replies, and revise the English manuscript.'
+      ),
+      icon: MessageSquareReply
+    },
+    {
+      id: 'draft-review',
+      title: t('Review colleague and trainee drafts'),
+      description: t(
+        'Check co-author or trainee abstracts, manuscripts, and statistical outputs before you sign off.'
+      ),
+      icon: FileSearch
     }
   ]
   const selectWorkflow = (workflow: MedicalResearchWorkflow, theme: string): void => {
@@ -276,7 +300,7 @@ const MedicalResearchLaunchpad = ({
               >
                 <p data-testid="s34-disclaimer-research-design">
                   {t(
-                    'This checklist supports study-design review; it does not guarantee journal acceptance. You and your mentor make the final decision.'
+                    'This checklist supports study-design review; it does not guarantee journal acceptance. The research lead and co-investigators make the final decision.'
                   )}
                 </p>
                 {t(
@@ -288,6 +312,28 @@ const MedicalResearchLaunchpad = ({
               </PopoverContent>
             </Popover>
           </p>
+        </div>
+        <div data-testid="home-senior-entries" className="flex w-full min-w-0 flex-col gap-1">
+          {seniorEntries.map(({ id, workflow, title, description }) => (
+            <button
+              key={id}
+              type="button"
+              data-testid={`home-senior-entry-${id}`}
+              disabled={!themeReady}
+              onClick={() => selectWorkflow(workflow, researchTheme.trim())}
+              className="group flex w-full cursor-pointer flex-col items-start gap-1 rounded-lg py-2 text-left hover:bg-bg-200 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span
+                className={cn(
+                  homeBodyClassName,
+                  'text-primary underline-offset-2 group-hover:underline'
+                )}
+              >
+                {title}
+              </span>
+              <span className={homeMutedClassName}>{description}</span>
+            </button>
+          ))}
         </div>
         {deliveryLedger.lastCompletionId && !deliveryLedger.homeCardDismissed ? (
           <PackNextStepCard
@@ -347,7 +393,7 @@ const MedicalResearchLaunchpad = ({
           {/* JA packs the whole label into one unbroken run, so allow it to break inside the row
               instead of pushing the chevron off the control. */}
           <span className="min-w-0 [overflow-wrap:anywhere]">
-            {t('Start from a step (literature, planning, analysis, and more)')}
+            {t('Start from a step (literature, planning, analysis, review, and more)')}
           </span>
         </button>
       </div>

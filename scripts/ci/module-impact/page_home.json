@@ -36,6 +36,7 @@
     "src/renderer/src/pages/home/home-layout.ts",
     "src/renderer/src/pages/home/home-primary-entries.test.ts",
     "src/renderer/src/pages/home/home-primary-entries.ts",
+    "src/renderer/src/pages/home/home-senior-entries.ts",
     "src/renderer/src/pages/home/home-shell-locale.test.tsx",
     "src/renderer/src/pages/home/pack-delivery-ledger.test.ts",
     "src/renderer/src/pages/home/pack-delivery-ledger.ts",

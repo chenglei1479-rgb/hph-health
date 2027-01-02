@@ -36,9 +36,11 @@ export const deliverableCardCopy = (
 ): Record<HomeDeliverableCardId, DeliverableCardCopy> => ({
   'writing-pack': {
     title: t('Conference abstract or English draft'),
-    subtitle: t('A short manuscript for a deadline, with checks for the ethics number and AI use.'),
+    subtitle: t(
+      'Japanese conference abstracts with structured headings and character limits, plus English manuscript drafting, references, and reviewer response.'
+    ),
     description: t(
-      'This pack ends at a conference abstract or a short English draft. Continue a long paper from Manuscript writing or Academic English writing. Before writing, the ethics approval number is checked. A missing number is only a reminder and does not block writing.'
+      'This pack covers a structured Japanese conference abstract or an English manuscript draft, with reference checks and reviewer-response notes. Continue a long paper from Manuscript writing or Academic English writing. Before writing, the ethics approval number is checked. A missing number is only a reminder and does not block writing.'
     )
   },
   'consultation-pack': {
@@ -51,14 +53,16 @@ export const deliverableCardCopy = (
     )
   },
   'mentor-pack': {
-    title: t('Mentor discussion pack'),
-    subtitle: t('A one-page brief for a mentor meeting, focused on study-design consultation.'),
+    title: t('Research plan and RQ pack'),
+    subtitle: t(
+      'Ethics-committee outlines, grant aims, and study design. Junior doctors can also prepare materials for supervisor discussion.'
+    ),
     description: t(
-      'For discussion before ethics review: the research question, the design, and what to confirm with your mentor next. An approval number is not required. For data analysis, start from "Analyze your own data".'
+      'Structure the research question, study design, ethics-committee outline, and grant aims. Junior doctors can also prepare a brief for supervisor discussion. An approval number is not required. For data analysis, start from "Analyze your own data".'
     ),
     hardRule: t('This pack does not load patient data.'),
     inputNotice: t(
-      'Do not paste individual patient data. Keep the consultation to the study design and a summary of aggregate results.'
+      'Do not paste individual patient data. Keep this pack to the research question, study design, ethics outline, and a summary of aggregate results.'
     )
   },
   'statistician-export': {
@@ -78,7 +82,7 @@ export const workflowRemindsEthicsApproval = (workflow: string): boolean =>
 
 export const mentorPackAgentInstruction = (t: Translate): string =>
   t(
-    'This pack does not load patient data. Do not ask for patient tables or individual rows. Keep the consultation to study design and a summary of aggregate results.'
+    'This pack does not load patient data. Do not ask for patient tables or individual rows. Keep the work to the research question, study design, ethics outline, grant aims, and a summary of aggregate results. If the researcher is a junior doctor, also prepare a structured brief for supervisor discussion.'
   )
 
 export const mentorPackContext = (agentContext: string | null | undefined): boolean =>

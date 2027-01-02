@@ -597,12 +597,14 @@ const HomePage = ({
       },
       protocol: {
         name: t('Study planning'),
-        description: t('Convert a research question into an editable study protocol.')
+        description: t(
+          'Convert a research question into an editable study protocol, ethics outline, and grant aims.'
+        )
       },
       analysis: {
         name: t('Data analysis'),
         description: t(
-          'Upload a fictional CSV, inspect variables and missingness, confirm a statistical plan, then run reproducible analysis.'
+          'Upload a fictional CSV, clean the clinical dataset, confirm a statistical plan, then produce Table 1, univariate and multivariate analyses, and Kaplan-Meier curves with reproducible code.'
         )
       },
       manuscript: {
@@ -613,6 +615,18 @@ const HomePage = ({
         name: t('Academic English writing'),
         description: t(
           'Convert Japanese research notes into section-aware academic English; preserve meaning and flag missing context.'
+        )
+      },
+      'reviewer-response': {
+        name: t('Respond to reviewers and revise the English manuscript'),
+        description: t(
+          'Organize reviewer comments, draft point-by-point replies, and revise the English manuscript.'
+        )
+      },
+      'draft-review': {
+        name: t('Review colleague and trainee drafts'),
+        description: t(
+          'Check co-author or trainee abstracts, manuscripts, and statistical outputs before you sign off.'
         )
       }
     }
