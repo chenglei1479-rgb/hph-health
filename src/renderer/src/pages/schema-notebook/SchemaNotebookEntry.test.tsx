@@ -9,7 +9,6 @@ import { createInitialProjectState, useProjectStore } from '@/stores/project-sto
 import type {
   ExecuteAnalysisResponse,
   ImportTableResponse
-
 } from '../../../../shared/schema-notebook'
 import { SchemaNotebookEntry } from './SchemaNotebookEntry'
 
@@ -28,7 +27,8 @@ const COPY = {
   restoreNotice:
     '前回取り込んだ表を復元できませんでした。ファイルを選び直してください。手元のコードはそのまま残しています。',
   interpreterBundled: '実行環境: 同梱の Python {{version}}（オフライン）',
-  interpreterSystem: '実行環境: システムの Python {{version}}（同梱ランタイムを起動できませんでした）'
+  interpreterSystem:
+    '実行環境: システムの Python {{version}}（同梱ランタイムを起動できませんでした）'
 }
 
 const tags = vi.fn(async () => [{ projectId: 'study-1' }])
@@ -709,7 +709,12 @@ describe('SchemaNotebookEntry', () => {
     const lastRun = vi.fn(async () => ({
       runId: 'run-restored',
       outputs: [
-        { relativePath: 'plot.png', sizeBytes: 12_779, sha256: 'a'.repeat(64), mimeType: 'image/png' }
+        {
+          relativePath: 'plot.png',
+          sizeBytes: 12_779,
+          sha256: 'a'.repeat(64),
+          mimeType: 'image/png'
+        }
       ]
     }))
     const execute = vi.fn(async (): Promise<ExecuteAnalysisResponse> => ({
@@ -739,7 +744,12 @@ describe('SchemaNotebookEntry', () => {
     // that must show the previous run's figures again after a restart.
     localStorage.setItem(
       schemaNotebookDraftKey('study-1'),
-      JSON.stringify({ tableId: 'table-1', filename: 'study.csv', code: 'print(1)', language: 'python' })
+      JSON.stringify({
+        tableId: 'table-1',
+        filename: 'study.csv',
+        code: 'print(1)',
+        language: 'python'
+      })
     )
     window.api = {
       schemaNotebook: {
@@ -834,7 +844,12 @@ describe('SchemaNotebookEntry', () => {
     })
     localStorage.setItem(
       schemaNotebookDraftKey('study-1'),
-      JSON.stringify({ tableId: 'table-1', filename: 'study.csv', code: 'print(1)', language: 'python' })
+      JSON.stringify({
+        tableId: 'table-1',
+        filename: 'study.csv',
+        code: 'print(1)',
+        language: 'python'
+      })
     )
     window.api = {
       schemaNotebook: {
@@ -906,12 +921,17 @@ describe('SchemaNotebookEntry', () => {
     }))
     localStorage.setItem(
       schemaNotebookDraftKey('study-1'),
-      JSON.stringify({ tableId: 'table-1', filename: 'study.csv', code: 'print(1)', language: 'python' })
+      JSON.stringify({
+        tableId: 'table-1',
+        filename: 'study.csv',
+        code: 'print(1)',
+        language: 'python'
+      })
     )
     // The table csv is gone, so the panel cannot restore the table at all.
     const modelContext = vi.fn(async () => {
       throw new Error(
-        'Error invoking remote method \'schema-notebook:model-context\': Error: The imported table file is missing or unreadable. Nothing was run.'
+        "Error invoking remote method 'schema-notebook:model-context': Error: The imported table file is missing or unreadable. Nothing was run."
       )
     })
     window.api = {
@@ -999,7 +1019,12 @@ describe('SchemaNotebookEntry', () => {
     }))
     localStorage.setItem(
       schemaNotebookDraftKey('study-1'),
-      JSON.stringify({ tableId: 'table-1', filename: 'study.csv', code: 'print(1)', language: 'python' })
+      JSON.stringify({
+        tableId: 'table-1',
+        filename: 'study.csv',
+        code: 'print(1)',
+        language: 'python'
+      })
     )
     window.api = {
       schemaNotebook: {
@@ -1120,7 +1145,8 @@ describe('SchemaNotebookEntry', () => {
     // The stored result was produced by other code than the editor now holds; saying so is what keeps
     // "the result is still there" from becoming "this result is yours".
     expect(
-      container.querySelector('[data-testid="schema-notebook-previous-run-code-changed"]')?.textContent
+      container.querySelector('[data-testid="schema-notebook-previous-run-code-changed"]')
+        ?.textContent
     ).toBe('あの実行からコードが変わっています。この結果は以前のコードのものです。')
 
     const run = Array.from(container.querySelectorAll('button')).find(
@@ -1171,7 +1197,12 @@ describe('SchemaNotebookEntry', () => {
     }))
     localStorage.setItem(
       schemaNotebookDraftKey('study-1'),
-      JSON.stringify({ tableId: 'table-1', filename: 'study.csv', code: 'print(1)', language: 'python' })
+      JSON.stringify({
+        tableId: 'table-1',
+        filename: 'study.csv',
+        code: 'print(1)',
+        language: 'python'
+      })
     )
     window.api = {
       schemaNotebook: {
@@ -1236,7 +1267,12 @@ describe('SchemaNotebookEntry', () => {
     }))
     localStorage.setItem(
       schemaNotebookDraftKey('study-1'),
-      JSON.stringify({ tableId: 'table-1', filename: 'study.csv', code: 'print(1)', language: 'python' })
+      JSON.stringify({
+        tableId: 'table-1',
+        filename: 'study.csv',
+        code: 'print(1)',
+        language: 'python'
+      })
     )
     window.api = {
       schemaNotebook: {
@@ -1277,5 +1313,43 @@ describe('SchemaNotebookEntry', () => {
     expect(container.querySelector('[aria-label="前回の実行"]')).toBeNull()
     expect(container.textContent).not.toContain('前回の実行')
     expect(execute).not.toHaveBeenCalled()
+  })
+
+  it('keeps the sidebar notebook output scrollable and the close button fully visible', async () => {
+    window.api = {
+      schemaNotebook: {
+        patientDataTags: tags,
+        importTable,
+        optInCategorical: vi.fn(),
+        execute: vi.fn(),
+        modelContext: vi.fn(),
+        lastRun: vi.fn(async () => null),
+        saveOutput: vi.fn(async () => ({ saved: true }))
+      }
+    } as unknown as Window['api']
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => {
+      root?.render(<SchemaNotebookEntry projectId="study-1" />)
+    })
+    const open = Array.from(container.querySelectorAll('button')).find(
+      (button) => button.textContent === COPY.open
+    )
+    await act(async () => {
+      open?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+
+    const panel = container.querySelector('[data-testid="schema-notebook-panel"]')
+    const output = container.querySelector('[data-testid="schema-notebook-output-scroll"]')
+    const close = container.querySelector('[data-testid="schema-notebook-close"]')
+    expect(panel?.className).toContain('min-h-0')
+    expect(panel?.className).toContain('min-w-0')
+    expect(panel?.className).toContain('overflow-hidden')
+    expect(output?.className).toContain('min-h-0')
+    expect(output?.className).toContain('min-w-0')
+    expect(output?.className).toContain('overflow-auto')
+    expect(close?.className).toContain('shrink-0')
+    expect(close?.textContent).toBe('閉じる')
   })
 })

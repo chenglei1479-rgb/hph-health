@@ -237,7 +237,10 @@ export const WritingSafeguardsEntry = (): React.JSX.Element => {
   }
 
   return (
-    <div className="pointer-events-none fixed bottom-3 right-3 z-40">
+    <div
+      data-testid="writing-safeguards-dock"
+      className="pointer-events-none fixed bottom-16 right-3 z-40"
+    >
       <button
         type="button"
         className="pointer-events-auto rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground shadow-sm"

@@ -221,4 +221,19 @@ describe('VariableDefinitionEntry', () => {
     expect(host.textContent).toContain('Azure OpenAI / gpt-test')
     expect(getAvailability).toHaveBeenCalledTimes(2)
   })
+
+  it('docks the launcher above the chat composer instead of over the input', async () => {
+    initI18n('ja')
+    useLocaleStore.setState({ preference: 'ja', locale: 'ja' })
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => {
+      root?.render(<VariableDefinitionEntry />)
+    })
+    const dock = container.querySelector('[data-testid="variable-definition-dock"]')
+    expect(dock?.className).toContain('bottom-28')
+    expect(dock?.className).not.toContain('bottom-14')
+    expect(dock?.className).not.toContain('bottom-3')
+  })
 })
