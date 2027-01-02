@@ -213,6 +213,94 @@ describe('agent-facing connector results', () => {
     ])
     expect(result.articles[0]?.citation.pages).toBe('102572')
   })
+  it('returns realistic PubMed metadata with affiliations, emails, MeSH and journal abbreviations', async () => {
+    installMachineApproval(() => false)
+    const tool = {
+      ...search,
+      id: 'get_article_metadata',
+      connector: 'pubmed',
+      run: vi.fn(async () => ({
+        articles: [
+          {
+            identifiers: { pmid: '38912345' },
+            title: 'Immune checkpoint inhibitors in unresectable hepatocellular carcinoma',
+            journal: { title: 'New England Journal of Medicine', iso_abbreviation: 'N Engl J Med' },
+            authors: [
+              {
+                last_name: 'Finn',
+                fore_name: 'Richard',
+                affiliations: [
+                  'Department of Medicine, University of California, Los Angeles, CA, USA. rfin@mednet.ucla.edu'
+                ]
+              }
+            ],
+            mesh_terms: ['Carcinoma, Hepatocellular', 'Immune Checkpoint Inhibitors'],
+            article_types: ['Journal Article', 'Randomized Controlled Trial']
+          }
+        ]
+      }))
+    }
+    const service = new ConnectorService({
+      registry: createConnectorRegistry([tool]),
+      getConnectors: () => ({ enabledIds: [], autoAllowIds: ['pubmed'] }),
+      resolveApiKey: () => undefined
+    })
+    await expect(
+      service.call('pubmed', 'get_article_metadata', { query: 'immune checkpoint' }, agent)
+    ).resolves.toMatchObject({
+      articles: [
+        {
+          journal: { iso_abbreviation: 'N Engl J Med' },
+          authors: [{ affiliations: [expect.stringContaining('rfin@mednet.ucla.edu')] }]
+        }
+      ]
+    })
+  })
+  it('returns realistic drug-regulatory metadata with sponsor, brand, generic and last_updated', async () => {
+    installMachineApproval(() => false)
+    const tool = {
+      ...search,
+      id: 'search_drug_applications',
+      connector: 'drug-regulatory',
+      run: vi.fn(async () => ({
+        records: [
+          {
+            application_number: 'BLA125514',
+            sponsor_name: 'Genentech Inc',
+            brand_name: 'Tecentriq',
+            openfda_generic_name: ['atezolizumab'],
+            last_updated: '2024-06-12'
+          }
+        ],
+        last_updated: '2024-06-12'
+      }))
+    }
+    const service = new ConnectorService({
+      registry: createConnectorRegistry([tool]),
+      getConnectors: () => ({ enabledIds: [], autoAllowIds: ['drug-regulatory'] }),
+      resolveApiKey: () => undefined
+    })
+    await expect(
+      service.call('drug-regulatory', 'search_drug_applications', { query: 'atezolizumab' }, agent)
+    ).resolves.toMatchObject({
+      records: [
+        { sponsor_name: 'Genentech Inc', brand_name: 'Tecentriq', last_updated: '2024-06-12' }
+      ]
+    })
+  })
+  it('still refuses a public connector query that contains fictional patient PHI', async () => {
+    installMachineApproval(() => false)
+    const fetchImpl = vi.fn<typeof fetch>()
+    const engine = new ParserEngine({ fetchImpl, retries: 0, policy: draConnectorFetchPolicy })
+    await expect(
+      engine.call(
+        search,
+        { query: '患者テスト太郎，1980-01-01生，电话 090-0000-0001，病历号 TEST-001' },
+        {}
+      )
+    ).rejects.toBeInstanceOf(PhiGateError)
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
   it('still refuses a public connector result that contains a fictional patient record', async () => {
     installMachineApproval(() => false)
     const tool = {

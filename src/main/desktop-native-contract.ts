@@ -216,11 +216,23 @@ export const desktopNativeOperationSchema = z.discriminatedUnion('operation', [
                 ])
               })
               .strict()
-          )
+          ),
+          // Production sendPhiChecked always includes this count. Statistician export previews may
+          // omit it. A missing field used to fail `.strict()` and close the desktop socket, which
+          // the PHI gate then reported as PHI-UNAVAILABLE-01 / gate-error.
+          applicationReplacements: z.number().int().nonnegative().optional()
         })
         .strict(),
       labels: z
-        .object({ title: text, explanation: text, confirm: text, cancel: text, mark: text })
+        .object({
+          title: text,
+          explanation: text,
+          confirm: text,
+          cancel: text,
+          mark: text,
+          details: text.optional(),
+          applicationNote: text.optional()
+        })
         .strict()
     })
     .strict(),
