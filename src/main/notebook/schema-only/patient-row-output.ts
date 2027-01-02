@@ -6,9 +6,9 @@
 import { createHash } from 'node:crypto'
 
 export const PATIENT_ROW_BLOCK_MESSAGE = [
-  '個々の患者の行はモデルに渡しません。',
-  '.head()、.tail()、.sample() のような行の一覧、行ごとの表示、1人分の値、1人に絞った表は、患者ごとの行が含まれるためブロックしました。',
-  '平均・件数・群ごとの集計のように、行の中身を含まない結果だけを出力してください。'
+  'Individual patient rows are not sent to the model. ',
+  'Row listings such as .head(), .tail(), or .sample(), per-row displays, one-person values, and one-person tables were blocked because they contain patient rows. ',
+  'Print only results that do not include row contents, such as means, counts, and group summaries.'
 ].join('')
 
 type ParsedTable = {
@@ -221,9 +221,23 @@ const isFrequencySeries = (text: string): boolean => {
   return !pairs.every((line) => /^\d+\s+\d+$/.test(line))
 }
 
+// pandas Series.describe() prints statistic labels plus a Name/dtype footer. That is an aggregate,
+// not a per-patient record series.
+const isDescribeSeries = (text: string): boolean => {
+  if (!/Name:\s*[^,\n]+,\s*dtype:/.test(text)) return false
+  const labels = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith('Name:'))
+    .map((line) => line.split(/\s+/)[0] ?? '')
+    .filter((label) => label.length > 0)
+  if (labels.length < 3) return false
+  return labels.filter((label) => isStatHeader(label)).length / labels.length >= 0.6
+}
+
 const containsRecordSeries = (text: string): boolean => {
   if (!/Name:\s*[^,\n]+,\s*dtype:/.test(text)) return false
-  return !isFrequencySeries(text)
+  return !isFrequencySeries(text) && !isDescribeSeries(text)
 }
 
 const containsSinglePatientFields = (text: string): boolean => {

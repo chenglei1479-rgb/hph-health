@@ -52,7 +52,7 @@ describe('patient-row notebook output', () => {
       )
     ).toBe(true)
     expect(PATIENT_ROW_BLOCK_MESSAGE).toContain('.head()')
-    expect(PATIENT_ROW_BLOCK_MESSAGE).toContain('患者')
+    expect(PATIENT_ROW_BLOCK_MESSAGE).toContain('patient')
     expect(PATIENT_ROW_BLOCK_MESSAGE).not.toContain('SECRET')
   })
 
@@ -85,6 +85,21 @@ describe('patient-row notebook output', () => {
     expect(notebookOutputContainsPatientRows("{'mean': 12.5, 'n': 40}")).toBe(false)
     expect(notebookOutputContainsPatientRows('mean: 12.5\nn: 40')).toBe(false)
     expect(notebookOutputContainsPatientRows('n=4')).toBe(false)
+    expect(
+      notebookOutputContainsPatientRows(
+        [
+          'count    240.000000',
+          'mean      62.400000',
+          'std       11.200000',
+          'min       22.000000',
+          '25%       54.000000',
+          '50%       62.000000',
+          '75%       71.000000',
+          'max       89.000000',
+          'Name: age, dtype: float64'
+        ].join('\n')
+      )
+    ).toBe(false)
     expect(notebookOutputContainsPatientRows('ValueError: n=2 while reading 山田太郎')).toBe(false)
     expect(
       notebookOutputContainsPatientRows('Error: failed, see log\nCaused by: missing, value')

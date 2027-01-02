@@ -133,6 +133,7 @@ export class AgentBackendResolver {
   private readonly selection: BackendSelectionOwner
   private readonly planner: BackendRoutePlanner
   private readonly transports: ProviderTransportOwner
+  private readonly getXaiOAuthAccessToken?: (forceRefresh?: boolean) => Promise<string>
 
   constructor(options: AgentBackendResolverOptions) {
     this.readSettings = options.readSettings
@@ -150,6 +151,7 @@ export class AgentBackendResolver {
         this.providers.resolveRuntimeReasoningEffortProfile(provider, model)
     })
     this.planner = new BackendRoutePlanner({ providers: this.providers })
+    this.getXaiOAuthAccessToken = options.getXaiOAuthAccessToken
     this.transports = new ProviderTransportOwner({
       ...options,
       getCodexSubscriptionHeaders:
@@ -253,9 +255,13 @@ export class AgentBackendResolver {
       selection.modelSelection,
       getAgentFramework('opencode')
     )
+    const provider =
+      stored.type === 'xai-subscription' && this.getXaiOAuthAccessToken
+        ? { ...runtime.provider, key: await this.getXaiOAuthAccessToken(false) }
+        : runtime.provider
     return {
       providerId: selection.providerId,
-      provider: runtime.provider,
+      provider,
       // Direct calls have no framework to negotiate an unknown gateway's capabilities.
       reasoningEffortProfile:
         stored.type === 'custom' && stored.reasoningEffortPreset === undefined

@@ -31,6 +31,7 @@ import type { LiteratureItemInput } from '@aipoch/literature-library/item'
 import type { LiteratureItemView } from '@aipoch/literature-library/contracts'
 import { ResourceTagBadges, ResourceTagMenu } from '../../settings/ResourceTagControls'
 import { LiteratureTextTooltip } from '../LiteratureTable'
+import { PublicationIntegrityBadge } from '../PublicationIntegrityBadge'
 import { LiteratureSelectionStore } from './literature-selection'
 import { LiteratureSelectionCheckbox } from './LiteratureSelection'
 
@@ -140,6 +141,7 @@ export const LiteratureItemRow = memo(function LiteratureItemRow({
             <span className="min-w-0 line-clamp-2 break-words font-medium text-foreground">
               {entry.item.title}
             </span>
+            <PublicationIntegrityBadge item={entry.item} compact />
             {entry.mergedIntoItemId ? (
               <span className="shrink-0 text-xs text-muted-foreground">
                 {t('Merged duplicate')}

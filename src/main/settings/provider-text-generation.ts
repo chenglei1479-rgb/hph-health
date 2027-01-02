@@ -139,7 +139,9 @@ export class ProviderTextGenerationService {
       provider.apiEndpoints?.includes('responses') && openAiResponsesUrl(provider)
     const hasAnthropic = provider.apiEndpoints?.includes('anthropic') && provider.baseUrl
     return (
-      (provider.type === 'custom' || provider.type === 'official') &&
+      (provider.type === 'custom' ||
+        provider.type === 'official' ||
+        provider.type === 'xai-subscription') &&
       (hasKey || (provider.type === 'custom' && !customProviderRequiresKey(provider.baseUrl))) &&
       hasModel &&
       Boolean(hasOpenAi || hasAnthropic || hasResponses)

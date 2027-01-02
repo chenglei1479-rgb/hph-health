@@ -517,7 +517,8 @@ class SettingsService {
       this.repository,
       undefined,
       undefined,
-      new ClassificationUsageRecorder(() => getProjectDbClient(this.configRoot))
+      new ClassificationUsageRecorder(() => getProjectDbClient(this.configRoot)),
+      (forceRefresh) => this.providers.getXaiOAuthAccessToken(forceRefresh)
     )
     this.networkProxy = new NetworkProxySettingsOwner({
       repository: this.repository,

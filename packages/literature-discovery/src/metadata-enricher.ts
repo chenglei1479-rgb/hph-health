@@ -8,6 +8,10 @@ import {
 import { normalizeIdentifier } from './identifiers.js'
 import type { MetadataCatalog } from './ports.js'
 import { mergeMetadata, reviewIdentifiers, setLookupIdentifier } from './metadata-merge.js'
+import {
+  mergePublicationIntegrity,
+  publicationIntegrityFromSource
+} from '@aipoch/literature-citations/integrity'
 import { LiteratureReferenceResolver, identitiesAgree } from './reference-resolver.js'
 
 type FetchFn = typeof fetch
@@ -108,6 +112,12 @@ class LiteratureMetadataEnricher<Item extends DiscoveryReference = DiscoveryRefe
       }
     }
     const merged = mergeMetadata(lookupItem, discovery.item)
+    for (const source of discovery.sources) {
+      merged.item.typeFields = mergePublicationIntegrity(
+        merged.item.typeFields,
+        publicationIntegrityFromSource(source)
+      )
+    }
     reviewIdentifiers(current.item, merged)
     const source = discovery.source
     const provider = source.provider as LiteratureMetadataCompletionResult['provider']

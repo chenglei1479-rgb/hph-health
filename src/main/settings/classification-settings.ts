@@ -53,7 +53,8 @@ class ClassificationRequestError extends Error {
 const CLASSIFICATION_ENDPOINTS = {
   typesafe: 'https://api.typesafe.ai/v1/systemone',
   openrouter: 'https://openrouter.ai/api/alpha/decisions',
-  opencode: 'https://opencode.ai/zen/v1/systemone'
+  opencode: 'https://opencode.ai/zen/v1/systemone',
+  xai: 'https://api.x.ai/v1/chat/completions'
 } satisfies Record<Exclude<Service['adapter'], 'custom'>, string>
 const empty = (): StoredClassificationSettings => ({ revision: 0, services: [] })
 type Service = z.infer<typeof classificationServiceSchema>
@@ -73,6 +74,12 @@ const credentialsFor = (
   settings: StoredSettings
 ): { keyRef?: string; keyMask?: string } => {
   if (!service.providerId) return { keyRef: service.keyRef, keyMask: service.keyMask }
+  if (service.adapter === 'xai') {
+    const provider = settings.providers.find(
+      (item) => item.id === service.providerId && item.type === 'xai-subscription' && item.keyRef
+    )
+    return { keyRef: provider?.keyRef, keyMask: provider?.accountEmail }
+  }
   if (service.adapter !== 'openrouter' && service.adapter !== 'opencode') return {}
   const provider = settings.providers.find(
     (item) =>
@@ -109,7 +116,12 @@ const view = (settings: StoredSettings): ClassificationSnapshot => {
     smartCollections: state.smartCollections,
     services: state.services.map((service) => {
       const { keyRef, keyMask } = credentialsFor(service, settings)
-      const maskedKey = displayKey(keyRef, keyMask)
+      const maskedKey =
+        service.adapter === 'xai'
+          ? keyRef
+            ? keyMask || 'OAuth'
+            : undefined
+          : displayKey(keyRef, keyMask)
       return {
         id: service.id,
         adapter: service.adapter,
@@ -117,7 +129,9 @@ const view = (settings: StoredSettings): ClassificationSnapshot => {
         ...(service.adapter === 'custom'
           ? { baseUrl: service.baseUrl, modelId: service.models[0] }
           : {}),
-        ...(service.adapter === 'opencode' ? { modelId: modelIdsFor(service)[0] } : {}),
+        ...(service.adapter === 'opencode' || service.adapter === 'xai'
+          ? { modelId: modelIdsFor(service)[0] }
+          : {}),
         providerId: service.providerId,
         configured:
           Boolean(keyRef) ||
@@ -136,19 +150,29 @@ const view = (settings: StoredSettings): ClassificationSnapshot => {
             modelId: binding.modelId ?? modelIdsFor(target)[0]
           }
         : undefined,
-    availableProviders: settings.providers
-      .filter(
-        (provider) =>
-          provider.type === 'official' &&
-          (provider.vendorId === 'openrouter' || provider.vendorId === 'opencode') &&
-          provider.keyRef
-      )
-      .map(({ id, name, vendorId, keyRef, keyMask }) => ({
-        id,
-        name,
-        vendorId: vendorId as 'openrouter' | 'opencode',
-        maskedKey: displayKey(keyRef, keyMask)
-      }))
+    availableProviders: [
+      ...settings.providers
+        .filter(
+          (provider) =>
+            provider.type === 'official' &&
+            (provider.vendorId === 'openrouter' || provider.vendorId === 'opencode') &&
+            provider.keyRef
+        )
+        .map(({ id, name, vendorId, keyRef, keyMask }) => ({
+          id,
+          name,
+          vendorId: vendorId as 'openrouter' | 'opencode',
+          maskedKey: displayKey(keyRef, keyMask)
+        })),
+      ...settings.providers
+        .filter((provider) => provider.type === 'xai-subscription' && provider.keyRef)
+        .map(({ id, name, keyRef, accountEmail }) => ({
+          id,
+          name,
+          vendorId: 'xai' as const,
+          maskedKey: accountEmail || displayKey(keyRef, undefined)
+        }))
+    ]
   }
 }
 // One owner serializes durable changes through the settings repository and invalidates live calls.
@@ -166,7 +190,8 @@ export class ClassificationSettingsOwner {
     private readonly repository: SettingsRepository,
     private readonly fetchImpl: typeof fetch = netFetchStandard,
     private readonly timeoutMs = 3000,
-    private readonly usageRecorder?: ClassificationUsageRecorder
+    private readonly usageRecorder?: ClassificationUsageRecorder,
+    private readonly getXaiOAuthAccessToken?: (forceRefresh?: boolean) => Promise<string>
   ) {}
   async flushUsage(recover = true): Promise<void> {
     await this.usageRecorder?.flush(recover)
@@ -189,22 +214,23 @@ export class ClassificationSettingsOwner {
     }
     if (
       update.kind === 'save' &&
-      update.adapter === 'opencode' &&
+      (update.adapter === 'opencode' || update.adapter === 'xai') &&
       update.modelId &&
-      !CLASSIFICATION_MODELS.opencode.some((model) => model.id === update.modelId)
+      !CLASSIFICATION_MODELS[update.adapter].some((model) => model.id === update.modelId)
     )
       throw new Error('Classification model is unavailable.')
     if (update.kind === 'save' && update.providerId) {
       const provider = settings.providers.find((item) => item.id === update.providerId)
-      if (
-        (update.adapter !== 'openrouter' && update.adapter !== 'opencode') ||
-        update.apiKey ||
-        provider?.type !== 'official' ||
-        provider.vendorId !== update.adapter ||
-        !provider.keyRef
-      )
+      const linkedOfficial =
+        (update.adapter === 'openrouter' || update.adapter === 'opencode') &&
+        provider?.type === 'official' &&
+        provider.vendorId === update.adapter
+      const linkedXai = update.adapter === 'xai' && provider?.type === 'xai-subscription'
+      if (update.apiKey || (!linkedOfficial && !linkedXai) || !provider?.keyRef)
         throw new Error('Classification provider account is unavailable.')
     }
+    if (update.kind === 'save' && update.adapter === 'xai' && !update.providerId)
+      throw new Error('Classification provider account is unavailable.')
     let draft: Service | undefined
     let validatedCredential: string | undefined
     if (update.kind === 'save') {
@@ -218,7 +244,10 @@ export class ClassificationSettingsOwner {
           : reusable
             ? previous?.keyRef
             : undefined
-      const requiresKey = update.adapter !== 'custom' || customProviderRequiresKey(update.baseUrl)
+      const requiresKey =
+        update.adapter !== 'custom' && update.adapter !== 'xai'
+          ? true
+          : update.adapter === 'custom' && customProviderRequiresKey(update.baseUrl)
       if (!update.providerId && requiresKey && !keyRef) throw new Error('An API key is required.')
       draft = {
         id: update.id,
@@ -231,7 +260,8 @@ export class ClassificationSettingsOwner {
                 adapter: update.adapter,
                 modelId:
                   update.modelId ??
-                  (update.adapter === 'opencode' && previous?.adapter === update.adapter
+                  ((update.adapter === 'opencode' || update.adapter === 'xai') &&
+                  previous?.adapter === update.adapter
                     ? preferredModelIdFor(previous, original)
                     : undefined),
                 models: previous?.adapter === update.adapter ? previous.models : undefined
@@ -796,6 +826,20 @@ export class ClassificationSettingsOwner {
     }, timeoutMs)
     try {
       const initial = await this.repository.getSettings()
+      if (target.adapter === 'xai') {
+        return await this.evaluateXai(
+          target,
+          modelId,
+          state,
+          questions,
+          controller,
+          revision,
+          purpose,
+          initial,
+          observeRequest,
+          usageContext
+        )
+      }
       const credential = credentialsFor(target, initial).keyRef
       const key = credential ? tryDecryptKey(credential) : undefined
       if (!key && (target.adapter !== 'custom' || customProviderRequiresKey(target.baseUrl)))
@@ -1004,6 +1048,149 @@ export class ClassificationSettingsOwner {
       clearTimeout(timer)
       signal?.removeEventListener('abort', abort)
       this.pending.delete(controller)
+    }
+  }
+
+  private async evaluateXai(
+    target: z.infer<typeof classificationServiceSchema>,
+    modelId: string,
+    state: string,
+    questions: Record<string, unknown>,
+    controller: AbortController,
+    revision: number,
+    purpose:
+      'save-validation' | 'probe' | 'capability-selection' | 'reading-route' | 'smart-collections',
+    initial: StoredSettings,
+    observeRequest?: (event: ClassificationRequestUsage) => Promise<void>,
+    usageContext?: ClassificationUsageContext
+  ): Promise<{
+    result: {
+      model: string
+      usage: { input_tokens: number; output_tokens: number }
+      answers: Record<
+        string,
+        | z.infer<typeof responseSchema>['answers'][string]
+        | z.infer<typeof literatureChoiceSchema>
+        | { type: 'choice'; choice: string }
+      >
+    }
+    current: boolean
+    requestId: string
+  }> {
+    const credential = credentialsFor(target, initial).keyRef
+    if (!credential || !this.getXaiOAuthAccessToken)
+      throw new ClassificationRequestError({ ok: false, category: 'auth' })
+    const requestId = randomUUID()
+    const recordRequest = this.usageRecorder?.observer(
+      usageContext ?? { scenario: purpose === 'smart-collections' ? 'literature-update' : purpose }
+    )
+    const literature = purpose === 'smart-collections'
+    const prompt = literature
+      ? [
+          'Classify whether the literature record matches the collection rule.',
+          'Return only JSON with keys verdict, confidence, probabilities, and optional evidenceIndex.',
+          'verdict must be match, no-match, or uncertain.',
+          'probabilities must include match, no-match, and uncertain and sum to 1.',
+          `Rule and record: ${state}`
+        ].join('\n')
+      : [
+          'Answer every classification question with a probability from 0 to 1.',
+          'Return only JSON: {"answers":{"<questionId>":{"type":"noul","noul":0.0}}}',
+          `State: ${state}`,
+          `Questions: ${JSON.stringify(questions)}`
+        ].join('\n')
+    let token = await this.getXaiOAuthAccessToken(false)
+    const send = async (accessToken: string): Promise<Response> =>
+      fetchProviderRequest(this.fetchImpl, 'https://api.x.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({
+          model: modelId,
+          temperature: 0,
+          messages: [
+            {
+              role: 'system',
+              content: 'You are a careful scientific classification model. Reply with JSON only.'
+            },
+            { role: 'user', content: prompt }
+          ]
+        }),
+        signal: controller.signal
+      })
+    const event = {
+      eventId: randomUUID(),
+      providerId: target.providerId ?? `classification:${target.id}`,
+      model: modelId,
+      occurredAt: Date.now(),
+      status: 'started' as const
+    }
+    await recordRequest?.(event)
+    await observeRequest?.(event)
+    let response = await send(token)
+    if (response.status === 401) {
+      await response.body?.cancel()
+      token = await this.getXaiOAuthAccessToken(true)
+      response = await send(token)
+    }
+    const responseText = await readBoundedResponseText(
+      response,
+      128 * 1024,
+      'Classification response'
+    )
+    if (!response.ok) {
+      throw new ClassificationRequestError({
+        ok: false,
+        category: classifyStatus(response.status),
+        status: response.status,
+        message: extractProviderErrorMessage(responseText, token)
+      })
+    }
+    const payload = JSON.parse(responseText) as {
+      model?: string
+      usage?: { prompt_tokens?: number; completion_tokens?: number }
+      choices?: Array<{ message?: { content?: string } }>
+    }
+    const content = payload.choices?.[0]?.message?.content ?? ''
+    const jsonText = content.match(/\{[\s\S]*\}/u)?.[0] ?? content
+    const parsed = JSON.parse(jsonText) as Record<string, unknown>
+    const usage = {
+      input_tokens: payload.usage?.prompt_tokens ?? 0,
+      output_tokens: payload.usage?.completion_tokens ?? 0
+    }
+    const result = literature
+      ? literatureResponseSchema.parse({
+          model: payload.model ?? modelId,
+          usage,
+          answers: {
+            membership: {
+              type: 'choice',
+              choice: parsed.verdict,
+              confidence: parsed.confidence,
+              probabilities: parsed.probabilities
+            },
+            ...(typeof parsed.evidenceIndex === 'number'
+              ? { evidence: { type: 'choice', choice: String(parsed.evidenceIndex) } }
+              : {})
+          }
+        })
+      : responseSchema.parse({
+          model: payload.model ?? modelId,
+          usage,
+          answers:
+            purpose === 'save-validation' || purpose === 'probe'
+              ? { test: { type: 'noul', noul: 1 } }
+              : parsed.answers
+        })
+    const latest = await this.repository.getSettings()
+    return {
+      result,
+      requestId,
+      current:
+        (latest.classification?.revision ?? 0) === revision &&
+        credentialsFor(target, latest).keyRef === credential
     }
   }
 }

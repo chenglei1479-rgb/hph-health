@@ -32,6 +32,7 @@ import { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fullCreatorLabel, publicationSummary } from '../literature-item-display'
 import type { useLiteratureMetadata } from '../workflows/useLiteratureMetadata'
+import { PublicationIntegrityNotice } from '../PublicationIntegrityBadge'
 import { LiteratureCitationPanel } from './LiteratureCitationPanel'
 import { LiteratureFullTextLookup } from './LiteratureFullTextLookup'
 import { LiteratureMetadataCompletion } from './LiteratureMetadataCompletion'
@@ -264,6 +265,9 @@ export function LiteratureDetailDialog({
                               {fullCreatorLabel(selectedItem.item) ||
                                 itemTypeLabels[selectedItem.item.itemType]}
                             </Dialog.Description>
+                            <div className="mt-2">
+                              <PublicationIntegrityNotice item={selectedItem.item} />
+                            </div>
                           </>
                         )}
                       </div>
