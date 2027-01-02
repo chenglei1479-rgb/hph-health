@@ -1,5 +1,5 @@
 import type { PhiCategory, PhiSpan } from './detect'
-import { detectPhi, insideUuidIdentifier, isAggregateAgeRule } from './detect'
+import { detectPhi, insideUuidIdentifier, isAggregateAgeRule, isPatientMyNumber } from './detect'
 import { formatShiftedDate } from './dates'
 import { isPhiPlaceholder, PHI_PLACEHOLDER_LABELS as LABELS, type PhiStore } from './store'
 
@@ -35,6 +35,12 @@ export interface DeidentifyOptions {
    * still an insured number and gets masked like any other.
    */
   keepUuidIdentifiers?: boolean
+  /**
+   * Machine tool fields: a bare ISO date there is the agent's own bookkeeping (run timestamps,
+   * query windows), not a patient date. Blocking already exempts `date-bare-iso` in those fields;
+   * leaving the value unshifted keeps the follow-up request free of review highlights.
+   */
+  keepBareIsoDates?: boolean
 }
 
 const HIGH_RISK = new Set<PhiCategory>(['MY_NUMBER', 'INSURER_NO', 'INSURED_ID', 'KARTE_NO'])
@@ -71,7 +77,9 @@ export function deidentify(
     .highlights(text)
     .filter((mark) => isPhiPlaceholder(text.slice(mark.start, mark.end)))
   const detected = detectPhi(text).filter(
-    (span) => !protectedSpans.some((mark) => span.start >= mark.start && span.end <= mark.end)
+    (span) =>
+      !protectedSpans.some((mark) => span.start >= mark.start && span.end <= mark.end) &&
+      (span.category !== 'MY_NUMBER' || isPatientMyNumber(text, span))
   )
   const spans = detected.filter((span) => !detected.some((other) => contained(span, other)))
   const allow = new Set(options.allowOriginal ?? [])
@@ -97,6 +105,8 @@ export function deidentify(
     )
       continue
     if (options.keepUnlabeledInsuredIds && span.category === 'INSURED_ID' && !span.labeled) continue
+    if (options.keepBareIsoDates && span.category === 'DATE' && span.rule === 'date-bare-iso')
+      continue
     counts[span.category] = (counts[span.category] ?? 0) + 1
     if (!isHighRisk(span) && allow.has(span.text)) {
       store.log('allow', { [span.category]: 1 })

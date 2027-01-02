@@ -27,7 +27,8 @@ import {
   assertModelBoundTextReleased,
   checkConnectorQueryArgs,
   checkConnectorQueryUrl,
-  releaseModelBoundValue
+  releaseModelBoundValue,
+  releasePublicScientificResult
 } from '../phi/gate'
 import { assertOutboundEndpointRegistered } from '../../shared/outbound-endpoints'
 import { isPoliteHost, readPoliteCache, reservePoliteSlot, writePoliteCache } from './polite-fetch'
@@ -332,7 +333,14 @@ export class ConnectorService {
     await assertModelBoundTextReleased('', context.projectId ?? context.sessionId ?? 'default')
     const result = await this.dispatch(connector, method, args, context, signal)
     if (context.origin !== 'agent') return result
-    return releaseModelBoundValue(result, context.projectId ?? context.sessionId ?? 'default')
+    const projectId = context.projectId ?? context.sessionId ?? 'default'
+    const bundled =
+      this.deps.registry.getDescriptor(connector, method) !== undefined ||
+      this.deps.registry.connectorIds.includes(connector)
+    // Bundled connectors are public scientific sources. Custom MCP servers keep the strict scan.
+    return bundled
+      ? releasePublicScientificResult(result, projectId)
+      : releaseModelBoundValue(result, projectId)
   }
 
   private async dispatch(
