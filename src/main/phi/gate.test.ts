@@ -314,14 +314,21 @@ describe('PHI gate scan scope', () => {
     expect(
       blockedSpanDiagnostics({
         messages: [
-          { role: 'assistant', content: [{ type: 'thinking', thinking: '', signature: opaqueToken }] }
+          {
+            role: 'assistant',
+            content: [{ type: 'thinking', thinking: '', signature: opaqueToken }]
+          }
         ]
       })
     ).toEqual([])
     // The exemption is the field, not the pattern: the same bytes typed into content still block.
     const [hit] = blockedSpanDiagnostics({
       input: [
-        { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'aB3dEf9z-1234-56' }] }
+        {
+          type: 'message',
+          role: 'user',
+          content: [{ type: 'input_text', text: 'aB3dEf9z-1234-56' }]
+        }
       ]
     })
     expect(hit).toMatchObject({
@@ -375,7 +382,10 @@ describe('PHI gate scan scope', () => {
       {
         model: 'gpt-6.1-sol',
         messages: [
-          { role: 'assistant', content: [{ type: 'thinking', thinking: '', signature: opaqueToken }] }
+          {
+            role: 'assistant',
+            content: [{ type: 'thinking', thinking: '', signature: opaqueToken }]
+          }
         ]
       },
       {
@@ -384,7 +394,9 @@ describe('PHI gate scan scope', () => {
         messages: [
           {
             role: 'assistant',
-            content: [{ type: 'tool_use', name: 'lookup', input: { signature: 'aB3dEf9z-1234-56' } }]
+            content: [
+              { type: 'tool_use', name: 'lookup', input: { signature: 'aB3dEf9z-1234-56' } }
+            ]
           }
         ]
       }
@@ -1169,7 +1181,8 @@ describe('release-only shape rules (#264)', () => {
     // Its own id, never the block id (#266): support greps PHI-BLOCK-01 to answer "did the gate refuse
     // anything?", and a release that borrowed the id would make that count lie.
     expect(log).toContain(`"code":"PHI-RELEASE-ONLY-01"`)
-    const downgradeLine = log.split('\n').find((line) => line.includes('phi release-only hit')) ?? ''
+    const downgradeLine =
+      log.split('\n').find((line) => line.includes('phi release-only hit')) ?? ''
     expect(downgradeLine).not.toContain(PHI_BLOCK_CODE)
   })
 
@@ -1215,7 +1228,9 @@ describe('release-only shape rules (#264)', () => {
       code: PHI_BLOCK_CODE
     })
     // A labelled name is not the whole-query guess, so the connector exemption does not cover it.
-    expect(refusal(() => refusePatientQuery('患者名: 佐藤'))).toMatchObject({ code: PHI_BLOCK_CODE })
+    expect(refusal(() => refusePatientQuery('患者名: 佐藤'))).toMatchObject({
+      code: PHI_BLOCK_CODE
+    })
     expect(refusal(() => refuseConnectorQueryArgs({ query: '患者名: 佐藤' }))).toMatchObject({
       code: PHI_BLOCK_CODE
     })
@@ -1476,6 +1491,82 @@ describe('UUID identifiers are scoped to machine tool fields (#266)', () => {
       })
       const sent = JSON.parse((fetchImpl.mock.calls[0]?.[1] as RequestInit).body as string)
       expect(sent.input[0].output[0].text).toBe(manifest)
+    } finally {
+      installIdentityGate()
+    }
+  })
+
+  it('sends a multi-turn tool request whose reasoning item has null content', async () => {
+    installMachineApproval(() => true)
+    installPhiGate(createVaultBackedGate(createMemoryPhiVault()))
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{}'))
+    const body = JSON.stringify({
+      model: 'grok-4.7',
+      input: [
+        {
+          type: 'message',
+          role: 'user',
+          content: [{ type: 'input_text', text: 'Search PubMed for immune checkpoint trials.' }]
+        },
+        {
+          type: 'reasoning',
+          id: 'rs_1',
+          summary: [{ type: 'summary_text', text: 'Load mcp-pubmed, then search.' }],
+          content: null,
+          encrypted_content: 'cipher-literature'
+        },
+        {
+          type: 'function_call',
+          call_id: 'call_nb',
+          name: 'repl_execute',
+          arguments: '{"code":"await host.mcp(\\"pubmed\\",\\"search_articles\\",{})"}'
+        },
+        {
+          type: 'function_call_output',
+          call_id: 'call_nb',
+          output: "bwrap: Can't create file /workspace/profile-config/claude: Read-only file system"
+        }
+      ]
+    })
+    try {
+      await fetchProviderRequest(fetchImpl, 'https://api.x.ai/v1/responses', {
+        method: 'POST',
+        body
+      })
+      expect(fetchImpl).toHaveBeenCalledOnce()
+      const sent = JSON.parse((fetchImpl.mock.calls[0]?.[1] as RequestInit).body as string)
+      expect(sent.input[1].encrypted_content).toBe('cipher-literature')
+      expect(sent.input[3].output).toContain('Read-only file system')
+    } finally {
+      installMachineApproval(null)
+      installIdentityGate()
+    }
+  })
+
+  it('still blocks patient information inside a literature tool result', async () => {
+    installMachineApproval(() => false)
+    installPhiGate(createVaultBackedGate(createMemoryPhiVault()))
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{}'))
+    const body = JSON.stringify({
+      model: 'grok-4.7',
+      input: [
+        {
+          type: 'function_call_output',
+          call_id: 'call_pubmed',
+          output: JSON.stringify({
+            articles: [{ title: 'Case note', abstract: '患者：山田 太郎 カルテ番号：0098765' }]
+          })
+        }
+      ]
+    })
+    try {
+      await expect(
+        fetchProviderRequest(fetchImpl, 'https://api.x.ai/v1/responses', {
+          method: 'POST',
+          body
+        })
+      ).rejects.toMatchObject({ code: PHI_BLOCK_CODE })
+      expect(fetchImpl).not.toHaveBeenCalled()
     } finally {
       installIdentityGate()
     }

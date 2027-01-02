@@ -112,7 +112,10 @@ class ViolationLog {
     ) {
       lines.unshift(NETWORK_POLICY_BLOCKED)
     }
-    const path = (permissionDenied ? deniedPath(diagnostics) : undefined) ?? hiddenMissingPath
+    const sandboxSetupFailure = /bwrap: Can't create file(?: at)? /i.test(diagnostics)
+    const path = sandboxSetupFailure
+      ? undefined
+      : ((permissionDenied ? deniedPath(diagnostics) : undefined) ?? hiddenMissingPath)
     if (path) {
       lines.push(
         `OPEN_SCIENCE_FILESYSTEM_ACCESS_BLOCKED${path ? `: ${path}` : ''} ` +

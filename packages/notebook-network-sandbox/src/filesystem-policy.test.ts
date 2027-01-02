@@ -142,6 +142,12 @@ describe('Notebook filesystem policy', () => {
     expect(log.attach('read-only', 'bash: /private/output.csv: Read-only file system')).toContain(
       'OPEN_SCIENCE_FILESYSTEM_ACCESS_BLOCKED: /private/output.csv'
     )
+    expect(
+      log.attach(
+        'bwrap-setup',
+        "bwrap: Can't create file /workspace/profile-config/claude: Read-only file system"
+      )
+    ).not.toContain('OPEN_SCIENCE_FILESYSTEM_ACCESS_BLOCKED')
     expect(log.attach('command', 'ordinary process failure')).toBe('ordinary process failure')
   })
 
@@ -378,6 +384,82 @@ describe('Notebook filesystem policy', () => {
       await launch.release()
       rmSync(privateRoot, { force: true, recursive: true })
       rmSync(readOnlyRoot, { force: true, recursive: true })
+    }
+  })
+
+  linuxIt('starts when an absent denied path sits on the read-only root bind', async () => {
+    const scratchRoot = existsSync('/dev/shm') ? '/dev/shm' : tmpdir()
+    const profileRoot = mkdtempSync(join(scratchRoot, 'open-science-absent-claude-'))
+    const workspace = join(profileRoot, 'workspace')
+    const missingConfig = join(profileRoot, 'profile-config', 'claude')
+    mkdirSync(workspace)
+    mkdirSync(join(profileRoot, 'profile-config'))
+
+    const launch = await linuxLaunch({
+      command: 'true',
+      shell: 'sh',
+      cwd: workspace,
+      gatewayPort: 9,
+      gatewayCredentials: { username: 'command', password: 'secret' },
+      env: { PATH: '/usr/bin:/bin' },
+      filesystem: {
+        readOnlyRoots: ['/usr/bin', '/bin'],
+        readWriteRoots: [workspace],
+        deniedReadRoots: [missingConfig],
+        deniedWriteRoots: [missingConfig]
+      }
+    })
+
+    try {
+      expect(launch.argv).not.toContain(missingConfig)
+      if (process.platform === 'linux') {
+        const result = spawnSync(launch.argv[0]!, launch.argv.slice(1), {
+          cwd: workspace,
+          env: launch.env,
+          encoding: 'utf8'
+        })
+        expect(result.status, result.stderr).toBe(0)
+        expect(result.stderr).not.toContain("Can't create file")
+      }
+    } finally {
+      await launch.release()
+      rmSync(profileRoot, { force: true, recursive: true })
+    }
+  })
+
+  linuxIt('does not create a missing denied path under a writable grant', async () => {
+    const workspace = mkdtempSync(join(tmpdir(), 'open-science-missing-deny-rw-'))
+    const missingConfig = join(workspace, 'claude')
+
+    const launch = await linuxLaunch({
+      command: 'true',
+      shell: 'sh',
+      cwd: workspace,
+      gatewayPort: 9,
+      gatewayCredentials: { username: 'command', password: 'secret' },
+      env: { PATH: '/usr/bin:/bin' },
+      filesystem: {
+        readOnlyRoots: ['/usr/bin', '/bin'],
+        readWriteRoots: [workspace],
+        deniedReadRoots: [missingConfig],
+        deniedWriteRoots: [missingConfig]
+      }
+    })
+
+    try {
+      expect(launch.argv).not.toContain(missingConfig)
+      if (process.platform === 'linux') {
+        const result = spawnSync(launch.argv[0]!, launch.argv.slice(1), {
+          cwd: workspace,
+          env: launch.env,
+          encoding: 'utf8'
+        })
+        expect(result.status, result.stderr).toBe(0)
+      }
+      expect(existsSync(missingConfig)).toBe(false)
+    } finally {
+      await launch.release()
+      rmSync(workspace, { force: true, recursive: true })
     }
   })
 

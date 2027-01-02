@@ -241,7 +241,9 @@ const linuxLaunch = async (request: LinuxLaunchRequest): Promise<LinuxLaunch> =>
         : contains(deniedRoot, grantedRoot)
           ? grantedRoot
           : undefined
-      if (root) argumentsList.push('--ro-bind', root, root)
+      // Missing deny-write targets are skipped for the same reason as missing deny-read
+      // targets: bubblewrap would create the mount point on the host.
+      if (root && existsSync(root)) argumentsList.push('--ro-bind', root, root)
     }
   }
   for (const root of layout.deniedReadRoots) {
@@ -253,6 +255,11 @@ const linuxLaunch = async (request: LinuxLaunchRequest): Promise<LinuxLaunch> =>
         (grantedRoot) => !contains(grantedRoot, root) && !contains(root, grantedRoot)
       )
     if (alreadyHidden) continue
+    // A missing deny target has nothing to hide, and bubblewrap creates mount points on the
+    // host. Skip it rather than `--dir`/`--ro-bind` a path that does not exist: that create
+    // fails on the read-only `/` bind used for profile dirs outside `/tmp` and `$HOME`, and
+    // under a writable grant it would leave an empty directory in the project tree.
+    if (!existsSync(root)) continue
     if (pathIsDirectory(root)) argumentsList.push('--tmpfs', root)
     else argumentsList.push('--ro-bind', '/dev/null', root)
   }

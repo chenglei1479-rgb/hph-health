@@ -119,6 +119,31 @@ describe('agent-facing connector results', () => {
     for (const value of ['架空 太郎', '昭和9年2月3日', '0098765', '123456789012', '92歳'])
       expect(result).not.toContain(value)
   })
+  it('releases PubMed article metadata without dropping the privacy gate', async () => {
+    const tool = {
+      ...search,
+      id: 'search_articles',
+      connector: 'pubmed',
+      run: vi.fn(async () => ({
+        articles: [
+          {
+            title: 'Immune checkpoint inhibitors',
+            authors: [{ last_name: 'Smith', fore_name: 'Jane' }],
+            publication_date: { year: '2022', month: 'Apr', day: '28' }
+          }
+        ],
+        count: 1
+      }))
+    }
+    const service = new ConnectorService({
+      registry: createConnectorRegistry([tool]),
+      getConnectors: () => ({ enabledIds: [], autoAllowIds: ['pubmed'] }),
+      resolveApiKey: () => undefined
+    })
+    await expect(
+      service.call('pubmed', 'search_articles', { query: 'immune checkpoint' }, agent)
+    ).resolves.toMatchObject({ count: 1 })
+  })
   it.each(['jrct', 'umin'])(
     'returns only non-personal %s CSV columns to the model',
     async (source) => {

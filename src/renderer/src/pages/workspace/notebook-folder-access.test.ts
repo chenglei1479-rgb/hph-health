@@ -188,6 +188,23 @@ describe('Notebook folder recovery candidate', () => {
     ).toBe('/fixture/config/settings.json')
   })
 
+  it.each([
+    "bwrap: Can't create file /workspace/profile-config/claude: Read-only file system",
+    "bwrap: Can't create file at /workspace/profile-config/claude: Read-only file system"
+  ])('does not offer folder grants for a sandbox mount-setup failure: %s', (stderr) => {
+    expect(
+      notebookFolderAccessPath(
+        run({
+          text: {
+            ...run().text,
+            stderr: `${stderr}\n${diagnostic('/workspace/profile-config/claude')}`
+          }
+        }),
+        'linux'
+      )
+    ).toBeUndefined()
+  })
+
   it('does not reinterpret WSL paths as host folders', () => {
     expect(
       notebookFolderAccessPath(

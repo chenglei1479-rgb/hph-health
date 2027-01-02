@@ -102,6 +102,9 @@ export const notebookFolderAccessPath = (
           : []
     )
   ]
+  if (diagnostics.some((text) => /bwrap: Can't create file(?: at)? /i.test(text))) {
+    return undefined
+  }
   const paths = new Set<string>()
   const structuredDiagnostics = [
     run.text.stderr,
