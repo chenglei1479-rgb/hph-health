@@ -38,14 +38,26 @@ it('keeps Agent compatibility reasons and rejects native Codex subscriptions for
   expect(subscription.subscriptionUnsupported).toBe(true)
 })
 
-it.each([
-  'claude-shared',
-  'claude-isolated',
-  'codex-shared',
-  'codex-isolated',
-  'xai-subscription'
-] as const)('excludes %s subscriptions even when they advertise API endpoints', (type) => {
-  expect(pdfTranslationApiModels([{ ...provider, type }])).toEqual([])
+it.each(['claude-shared', 'claude-isolated', 'codex-shared', 'codex-isolated'] as const)(
+  'excludes %s subscriptions even when they advertise API endpoints',
+  (type) => {
+    expect(pdfTranslationApiModels([{ ...provider, type }])).toEqual([])
+  }
+)
+it('includes a signed-in xAI Grok OAuth provider in the direct API picker', () => {
+  expect(
+    pdfTranslationApiModels([
+      {
+        ...provider,
+        id: 'builtin-xai-subscription',
+        name: 'xAI (Grok) OAuth',
+        type: 'xai-subscription',
+        vendorId: 'xai',
+        models: ['grok-4.7'],
+        hasKey: true
+      }
+    ]).map(({ providerId, model }) => [providerId, model])
+  ).toEqual([['builtin-xai-subscription', 'grok-4.7']])
 })
 it.each([
   'bailianplan',

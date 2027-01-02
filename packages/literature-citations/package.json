@@ -37,6 +37,10 @@
     "./documents": {
       "types": "./dist/documents.d.ts",
       "default": "./dist/documents.js"
+    },
+    "./integrity": {
+      "types": "./dist/publication-integrity.d.ts",
+      "default": "./dist/publication-integrity.js"
     }
   },
   "scripts": {

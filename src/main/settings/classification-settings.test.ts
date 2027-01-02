@@ -1641,3 +1641,84 @@ it('notifies classification observers only after committed changes and releases 
   })
   expect(changed).not.toHaveBeenCalled()
 })
+
+it('reuses a signed-in xAI Grok OAuth account for Smart Screening classification', async () => {
+  await repository.upsertProvider({
+    id: 'builtin-xai-subscription',
+    type: 'xai-subscription',
+    name: 'xAI (Grok) OAuth',
+    keyRef: `enc:${Buffer.from('refresh-token').toString('base64')}`,
+    accountEmail: 'researcher@example.test'
+  })
+  const getXaiOAuthAccessToken = vi.fn(async (forceRefresh?: boolean) =>
+    forceRefresh ? 'oauth-access-refreshed' : 'oauth-access-token'
+  )
+  owner = new ClassificationSettingsOwner(
+    repository,
+    fetchMock,
+    3000,
+    undefined,
+    getXaiOAuthAccessToken
+  )
+  fetchMock.mockImplementation(async (url, init) => {
+    expect(String(url)).toBe('https://api.x.ai/v1/chat/completions')
+    expect((init?.headers as Record<string, string>).Authorization).toBe(
+      'Bearer oauth-access-token'
+    )
+    const body = JSON.parse(String(init?.body)) as { model: string }
+    expect(body.model).toBe('grok-4.7')
+    return new Response(
+      JSON.stringify({
+        model: 'grok-4.7',
+        usage: { prompt_tokens: 12, completion_tokens: 8 },
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                verdict: 'match',
+                confidence: 0.91,
+                probabilities: { match: 0.91, 'no-match': 0.04, uncertain: 0.05 }
+              })
+            }
+          }
+        ]
+      })
+    )
+  })
+  const saved = await owner.mutate({
+    revision: 0,
+    kind: 'save',
+    id: serviceId,
+    adapter: 'xai',
+    name: 'xAI (Grok) OAuth',
+    providerId: 'builtin-xai-subscription',
+    modelId: 'grok-4.7'
+  })
+  expect(saved.availableProviders).toEqual([
+    expect.objectContaining({
+      id: 'builtin-xai-subscription',
+      vendorId: 'xai'
+    })
+  ])
+  expect(saved.services[0]).toMatchObject({
+    adapter: 'xai',
+    providerId: 'builtin-xai-subscription',
+    configured: true,
+    needsKey: false
+  })
+  await owner.mutate({
+    revision: saved.revision,
+    kind: 'bind',
+    feature: 'smart-collections',
+    binding: { serviceId, modelId: 'grok-4.7' }
+  })
+  await expect(
+    owner.classifyLiterature({
+      description: 'Clinical trials',
+      title: 'A trial',
+      abstract: 'Randomized study of treatment.',
+      signal: new AbortController().signal
+    })
+  ).resolves.toMatchObject({ verdict: 'match', model: 'grok-4.7' })
+  expect(getXaiOAuthAccessToken).toHaveBeenCalled()
+})

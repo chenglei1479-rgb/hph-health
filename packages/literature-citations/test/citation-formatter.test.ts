@@ -51,6 +51,13 @@ describe('LiteratureCitationFormatter', () => {
     expect(parsed.items[0]?.itemType).toBe(itemType)
   })
 
+  it('captures PubMed retraction status on imported records', async () => {
+    const parsed = await new LiteratureCitationFormatter().parseReferences(
+      'PMID- 12345\nTI  - Retracted fixture\nPT  - Journal Article\nPT  - Retracted Publication\n'
+    )
+    expect(parsed.items[0]?.typeFields.publicationIntegrityStatus).toBe('retracted')
+  })
+
   it('retains surname particles in BibTeX imports, citations and RIS round trips', async () => {
     const formatter = new LiteratureCitationFormatter()
     const parsed = await formatter.parseReferences(

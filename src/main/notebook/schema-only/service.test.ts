@@ -516,6 +516,60 @@ describe('schema-only notebook', () => {
     expect(seen).toEqual([])
   })
 
+  it('keeps a clean aggregate summary visible for a patient-flagged table', async () => {
+    const stdout = [
+      'count    240.000000',
+      'mean      62.400000',
+      'std       11.200000',
+      'min       22.000000',
+      '25%       54.000000',
+      '50%       62.000000',
+      '75%       71.000000',
+      'max       89.000000',
+      'Name: age, dtype: float64'
+    ].join('\n')
+    const root = mkdtempSync(join(tmpdir(), 'schema-notebook-aggregate-'))
+    let runCount = 0
+    const head = [
+      '   patient_id age cohort',
+      '0         S001  62      A',
+      '1         S002  71      B'
+    ].join('\n')
+    const service = serviceAt(root, {
+      directory: root,
+      approvalLogPath: join(root, 'approved.jsonl'),
+      machineApproved: () => true,
+      resolvePython: async () => python,
+      run: async () => ({ stdout: runCount++ === 0 ? stdout : head, stderr: '', code: 0 })
+    })
+    const imported = await service.importTable({
+      projectId: 'study-1',
+      filename: 'cohort.csv',
+      csvBase64: csvBytes('patient_id,age,cohort\nS001,62,A\nS002,71,B\n'),
+      patientData: true
+    })
+    if (!imported.ok) throw new Error('import failed')
+    const executed = await service.execute({
+      projectId: 'study-1',
+      tableId: imported.context.tableId,
+      language: 'python',
+      code: 'print(df.age.describe())'
+    })
+    expect(executed.local.stdout).toBe(stdout)
+    expect(executed.forModel.stdout).toContain('mean')
+    expect(executed.forModel.stdout).not.toBe(PATIENT_ROW_BLOCK_MESSAGE)
+    expect(executed.forModel.stdout).not.toBe(PHI_OUTPUT_BLOCK_MESSAGE)
+    const blocked = await service.execute({
+      projectId: 'study-1',
+      tableId: imported.context.tableId,
+      language: 'python',
+      code: 'print(df.head())'
+    })
+    expect(blocked.local.stdout).toBe(head)
+    expect(blocked.forModel.stdout).toBe(PATIENT_ROW_BLOCK_MESSAGE)
+    expect(JSON.stringify(blocked.forModel)).not.toContain('S001')
+  })
+
   it('refuses free-text opt-in and sends only the 12 most frequent categorical values', async () => {
     const root = mkdtempSync(join(tmpdir(), 'schema-notebook-card-'))
     const service = serviceAt(root, {

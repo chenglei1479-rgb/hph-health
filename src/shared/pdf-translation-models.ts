@@ -41,6 +41,7 @@ export function pdfTranslationAgentModels(
 export function isPdfTranslationApiProvider(
   provider: Pick<ProviderView, 'type' | 'vendorId'>
 ): boolean {
+  if (provider.type === 'xai-subscription') return true
   return (
     (provider.type === 'custom' || provider.type === 'official') &&
     ![
@@ -64,7 +65,9 @@ export function pdfTranslationApiModels(
       !provider.needsKey &&
       (provider.hasKey ||
         (provider.type === 'custom' && !customProviderRequiresKey(provider.baseUrl))) &&
-      (provider.type === 'official' || Boolean(provider.baseUrl?.trim()))
+      (provider.type === 'official' ||
+        provider.type === 'xai-subscription' ||
+        Boolean(provider.baseUrl?.trim()))
   )
   return buildConfiguredModelInventory({ providers: eligible }).filter((entry) => {
     const provider = eligible.find((value) => value.id === entry.providerId)!

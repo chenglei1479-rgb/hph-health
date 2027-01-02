@@ -56,12 +56,14 @@ const SERVICE_NAMES: Record<ClassificationAdapter, string> = {
   typesafe: 'TypeSafe AI',
   openrouter: 'OpenRouter',
   opencode: 'OpenCode Zen',
+  xai: 'xAI (Grok) OAuth',
   custom: ''
 }
 const API_KEY_URLS = {
   typesafe: 'https://console.typesafe.ai',
   openrouter: 'https://openrouter.ai/workspaces/default/keys',
-  opencode: 'https://opencode.ai/zen'
+  opencode: 'https://opencode.ai/zen',
+  xai: 'https://console.x.ai'
 } satisfies Record<Exclude<ClassificationAdapter, 'custom'>, string>
 
 export type { ClassificationView } from '../../lib/settings-navigation'
@@ -78,6 +80,7 @@ export const ClassificationPanel = ({
     typesafe: t('TypeSafe AI'),
     openrouter: t('OpenRouter'),
     opencode: t('OpenCode Zen'),
+    xai: t('xAI (Grok) OAuth'),
     custom: t('Custom HTTP service')
   }
   const [snapshot, setSnapshot] = useState<ClassificationSnapshot>()
@@ -508,13 +511,15 @@ const ClassificationEditor = ({
   const [modelId, setModelId] = useState(
     preferredModelId ??
       service?.modelId ??
-      (service?.adapter === 'opencode' ? classificationModelsForService(service)[0].id : '')
+      (service?.adapter === 'opencode' || service?.adapter === 'xai'
+        ? classificationModelsForService(service)[0].id
+        : '')
   )
   const [providerId, setProviderId] = useState(service?.providerId)
   const matchingProviders = availableProviders.filter(
     (provider) => (provider.vendorId ?? 'openrouter') === adapter
   )
-  const canLinkProvider = adapter === 'openrouter' || adapter === 'opencode'
+  const canLinkProvider = adapter === 'openrouter' || adapter === 'opencode' || adapter === 'xai'
   const [key, setKey] = useState('')
   const [keyVisible, setKeyVisible] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -524,7 +529,8 @@ const ClassificationEditor = ({
   const hasReusableKey =
     service?.adapter === adapter && !service.providerId && Boolean(service.maskedKey)
   const needsNewKey = !providerId && !hasReusableKey
-  const keyRequired = needsNewKey && (adapter !== 'custom' || customKeyRequired)
+  const keyRequired =
+    adapter !== 'xai' && needsNewKey && (adapter !== 'custom' || customKeyRequired)
   return (
     <form
       className="flex min-h-0 flex-1 flex-col"
@@ -538,7 +544,10 @@ const ClassificationEditor = ({
           adapter,
           name,
           baseUrl: adapter === 'custom' ? baseUrl.trim() : undefined,
-          modelId: adapter === 'custom' || adapter === 'opencode' ? modelId.trim() : undefined,
+          modelId:
+            adapter === 'custom' || adapter === 'opencode' || adapter === 'xai'
+              ? modelId.trim()
+              : undefined,
           providerId,
           apiKey: providerId ? undefined : key.trim() || undefined
         })
@@ -561,7 +570,7 @@ const ClassificationEditor = ({
               setAdapter(value)
               setName(SERVICE_NAMES[value])
               setProviderId(
-                value === 'openrouter' || value === 'opencode'
+                value === 'openrouter' || value === 'opencode' || value === 'xai'
                   ? availableProviders.find(
                       (provider) => (provider.vendorId ?? 'openrouter') === value
                     )?.id
@@ -570,7 +579,7 @@ const ClassificationEditor = ({
               if (value !== 'custom') {
                 setBaseUrl('')
                 setModelId(
-                  value === 'opencode'
+                  value === 'opencode' || value === 'xai'
                     ? classificationModelsForService({ adapter: value })[0].id
                     : ''
                 )
@@ -600,6 +609,12 @@ const ClassificationEditor = ({
                   {t('OpenCode Zen')}
                 </span>
               </SelectItem>
+              <SelectItem value="xai">
+                <span className="inline-flex items-center gap-2">
+                  <ProviderKindIcon kindKey="xai-subscription" className="size-4" />
+                  {t('xAI (Grok) OAuth')}
+                </span>
+              </SelectItem>
               <SelectItem value="custom">
                 <span className="inline-flex items-center gap-2">
                   <ProviderKindIcon kindKey="custom" className="size-4" />
@@ -622,7 +637,7 @@ const ClassificationEditor = ({
             onChange={(event) => setName(event.target.value)}
           />
         </div>
-        {adapter === 'opencode' && (
+        {(adapter === 'opencode' || adapter === 'xai') && (
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground" htmlFor="classifier-model">
               {t('Model')}
@@ -743,12 +758,19 @@ const ClassificationEditor = ({
                     {provider.maskedKey ? ` · ${provider.maskedKey}` : ''}
                   </SelectItem>
                 ))}
-                <SelectItem value="new">{t('Use a new API key')}</SelectItem>
+                {adapter !== 'xai' ? (
+                  <SelectItem value="new">{t('Use a new API key')}</SelectItem>
+                ) : null}
               </SelectContent>
             </Select>
           </div>
         )}
-        {!providerId && (
+        {adapter === 'xai' && !providerId ? (
+          <InlineNotice role="status" level="warning">
+            {t('Sign in with xAI (Grok) OAuth in Settings > Models to use this provider.')}
+          </InlineNotice>
+        ) : null}
+        {!providerId && adapter !== 'xai' && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-medium text-muted-foreground" htmlFor="classifier-key">

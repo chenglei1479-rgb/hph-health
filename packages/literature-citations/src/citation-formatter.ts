@@ -27,6 +27,12 @@ import {
   citationResourceDirectory,
   type LiteratureCitationStyleLibrary
 } from './citation-style-library.js'
+import {
+  mergePublicationIntegrity,
+  publicationIntegrityFromPubmed,
+  publicationIntegrityFromRis,
+  writePublicationIntegrity
+} from './publication-integrity.js'
 
 const require = createRequire(import.meta.url)
 
@@ -176,6 +182,14 @@ const parseNbib = (input: string): ParsedCitationRecords | undefined => {
     }
     const issuedText = nbibText(record, 'DP')
     const publicationTypes = nbibValues(record, 'PT').map((value) => value.toLowerCase())
+    const integrity = publicationIntegrityFromPubmed({
+      publicationTypes,
+      fields: {
+        EIN: nbibValues(record, 'EIN'),
+        RIN: nbibValues(record, 'RIN'),
+        EFR: nbibValues(record, 'EFR')
+      }
+    })
     const doi = [...nbibValues(record, 'LID'), ...nbibValues(record, 'AID')]
       .map((value) => /^(.*?)\s+\[doi\]$/iu.exec(value)?.[1]?.trim())
       .find(Boolean)
@@ -207,13 +221,16 @@ const parseNbib = (input: string): ParsedCitationRecords | undefined => {
       rights: '',
       url: pmid ? `https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(pmid)}/` : '',
       extra: authors.uncertain.join('\n'),
-      typeFields: {
-        ...(nbibText(record, 'TA') ? { journalAbbreviation: nbibText(record, 'TA') } : {}),
-        ...(nbibText(record, 'VI') ? { volume: nbibText(record, 'VI') } : {}),
-        ...(nbibText(record, 'IP') ? { issue: nbibText(record, 'IP') } : {}),
-        ...(nbibText(record, 'PG') ? { pages: nbibText(record, 'PG') } : {}),
-        ...(nbibText(record, 'PB') ? { publisher: nbibText(record, 'PB') } : {})
-      },
+      typeFields: writePublicationIntegrity(
+        {
+          ...(nbibText(record, 'TA') ? { journalAbbreviation: nbibText(record, 'TA') } : {}),
+          ...(nbibText(record, 'VI') ? { volume: nbibText(record, 'VI') } : {}),
+          ...(nbibText(record, 'IP') ? { issue: nbibText(record, 'IP') } : {}),
+          ...(nbibText(record, 'PG') ? { pages: nbibText(record, 'PG') } : {}),
+          ...(nbibText(record, 'PB') ? { publisher: nbibText(record, 'PB') } : {})
+        },
+        integrity
+      ),
       creators: authors.creators,
       identifiers
     })
@@ -383,7 +400,11 @@ class LiteratureCitationFormatter {
       for (const record of records.slice(0, LITERATURE_RECORD_IMPORT_MAX_RECORDS)) {
         const result = parseResultSchema.parse(JSON.parse(engine.parseAuto(record, 1)))
         recordErrors.push(...result.errors)
-        for (const entry of result.entries) entries.push(importRisFields(record, entry))
+        for (const entry of result.entries)
+          entries.push({
+            ...importRisFields(record, entry),
+            risIntegrity: publicationIntegrityFromRis(record)
+          })
       }
       parsed = { ...parsed, entries, errors: recordErrors }
     }
@@ -391,10 +412,23 @@ class LiteratureCitationFormatter {
     const items = parsed.entries.flatMap((entry) => {
       try {
         const item = fromCslItem(format === 'bibtex' ? normalizeBibtexEntry(entry) : entry)
+        const withIntegrity =
+          format === 'ris'
+            ? {
+                ...item,
+                typeFields: mergePublicationIntegrity(
+                  item.typeFields,
+                  entry.risIntegrity as ReturnType<typeof publicationIntegrityFromRis>
+                )
+              }
+            : item
         return [
           format === 'ris' && entry.risOriginalType
-            ? { ...item, itemType: entry.risOriginalType as BibliographicRecord['itemType'] }
-            : item
+            ? {
+                ...withIntegrity,
+                itemType: entry.risOriginalType as BibliographicRecord['itemType']
+              }
+            : withIntegrity
         ]
       } catch (error) {
         errors.push({

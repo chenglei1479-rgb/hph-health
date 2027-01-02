@@ -7808,6 +7808,17 @@
     "Can you explain confounding and missing data to co-investigators or a supervising physician with what you have?": "關於干擾與缺失資料，您有能向合作研究者或指導醫師說明的材料嗎？",
     "The candidate confounder list is not written for co-investigators or the supervising physician": "干擾因素候選清單尚未按合作研究者或指導醫師所需寫好",
     "This feature helps by presenting a checklist of the points commonly checked for study design, selection and exclusion, endpoints, and confounding or missing data. It does not judge or guarantee suitability for a high-impact journal or the chances of acceptance. The final decision belongs to the research lead and co-investigators.": "本功能以清單形式提示研究設計、選擇與排除、終點指標、干擾與缺失等方面常被核對的觀察點，僅供參考。本功能不判斷、也不保證能否符合高影響力期刊要求或被採納。最終判斷請由研究負責人與合作研究者作出。",
-    "The points and check items presented are prompts for consideration based on sources in the literature and guidelines. They do not conclude anything about novelty, clinical value or data availability. The research lead and co-investigators decide whether to adopt them. Guideline and paper bodies are not reproduced in the product; only source links and titles are shown.": "本功能提示的論點與核對項，是基於文獻與指引來源的思考線索。本功能不就新穎性、臨床價值或資料可取得性作出結論。是否採納由研究負責人與合作研究者判斷。指引與論文正文不在產品內轉載，僅顯示來源連結與名稱。"
+    "The points and check items presented are prompts for consideration based on sources in the literature and guidelines. They do not conclude anything about novelty, clinical value or data availability. The research lead and co-investigators decide whether to adopt them. Guideline and paper bodies are not reproduced in the product; only source links and titles are shown.": "本功能提示的論點與核對項，是基於文獻與指引來源的思考線索。本功能不就新穎性、臨床價值或資料可取得性作出結論。是否採納由研究負責人與合作研究者判斷。指引與論文正文不在產品內轉載，僅顯示來源連結與名稱。",
+    "Retracted": "已撤稿",
+    "Expression of Concern": "關注聲明",
+    "Corrected": "有勘誤",
+    "This paper has been retracted. Do not rely on its findings.": "該論文已被撤稿。請勿依據其結論。",
+    "An expression of concern has been issued for this paper. Review the notice before use.": "該論文已發布關注聲明。使用前請先查閱通知。",
+    "A correction has been published for this paper.": "該論文已發布勘誤。",
+    "Notice": "通知",
+    "xAI (Grok) OAuth": "xAI (Grok) OAuth",
+    "Sign in with xAI (Grok) OAuth in Settings > Models to use this provider.": "請在設定 > 模型中登入 xAI (Grok) OAuth 後再使用此提供方。",
+    "This output was withheld because it contains patient information. Print only aggregates with direct identifiers removed.": "此輸出包含患者資訊，因此不會交給模型。請僅輸出已去除直接識別符的彙總結果。",
+    "Individual patient rows are not sent to the model. Row listings such as .head(), .tail(), or .sample(), per-row displays, one-person values, and one-person tables were blocked because they contain patient rows. Print only results that do not include row contents, such as means, counts, and group summaries.": "單個患者列不會傳送給模型。諸如 .head()、.tail() 或 .sample() 的列清單、逐列顯示、單人取值和單人表格因包含患者列而被攔截。請僅輸出不含列內容的結果，例如均值、計數和分組彙總。"
   }
 }

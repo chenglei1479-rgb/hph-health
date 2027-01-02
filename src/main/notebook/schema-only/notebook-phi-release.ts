@@ -22,7 +22,7 @@ export const hasReleasablePatientPhi = (text: string): boolean =>
   )
 
 export const PHI_OUTPUT_BLOCK_MESSAGE =
-  '患者情報が含まれるため、この出力はモデルに渡しません。個人情報を除いた集計だけを出力してください。'
+  'This output was withheld because it contains patient information. Print only aggregates with direct identifiers removed.'
 
 /**
  * Full provider PHI gate for one string already known to contain patient PHI.

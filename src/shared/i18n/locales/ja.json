@@ -7808,6 +7808,17 @@
     "Can you explain confounding and missing data to co-investigators or a supervising physician with what you have?": "交絡と欠測について、共同研究者や指導医に説明できる材料はありますか？",
     "The candidate confounder list is not written for co-investigators or the supervising physician": "交絡因子の候補リストが共同研究者や指導医用に書けていない",
     "This feature helps by presenting a checklist of the points commonly checked for study design, selection and exclusion, endpoints, and confounding or missing data. It does not judge or guarantee suitability for a high-impact journal or the chances of acceptance. The final decision belongs to the research lead and co-investigators.": "本機能は、研究デザイン・選択除外・エンドポイント・交絡／欠損について、よく確認される観点のチェックリストを提示する補助です。高インパクト誌への適合や採択可能性を判断・保証するものではありません。最終判断は研究責任者と共同研究者が行ってください。",
-    "The points and check items presented are prompts for consideration based on sources in the literature and guidelines. They do not conclude anything about novelty, clinical value or data availability. The research lead and co-investigators decide whether to adopt them. Guideline and paper bodies are not reproduced in the product; only source links and titles are shown.": "提示する論点・確認項目は、文献やガイドラインの出典に基づく検討のきっかけです。新規性・臨床的価値・データ入手可能性について結論を出すものではありません。採否は研究責任者と共同研究者が判断してください。ガイドラインや論文の本文は製品内に転載せず、出典リンクと名称のみを示します。"
+    "The points and check items presented are prompts for consideration based on sources in the literature and guidelines. They do not conclude anything about novelty, clinical value or data availability. The research lead and co-investigators decide whether to adopt them. Guideline and paper bodies are not reproduced in the product; only source links and titles are shown.": "提示する論点・確認項目は、文献やガイドラインの出典に基づく検討のきっかけです。新規性・臨床的価値・データ入手可能性について結論を出すものではありません。採否は研究責任者と共同研究者が判断してください。ガイドラインや論文の本文は製品内に転載せず、出典リンクと名称のみを示します。",
+    "Retracted": "撤回済み",
+    "Expression of Concern": "懸念表明",
+    "Corrected": "訂正あり",
+    "This paper has been retracted. Do not rely on its findings.": "この論文は撤回されています。知見をそのまま用いないでください。",
+    "An expression of concern has been issued for this paper. Review the notice before use.": "この論文には懸念表明が出されています。利用前に通知を確認してください。",
+    "A correction has been published for this paper.": "この論文には訂正が公表されています。",
+    "Notice": "通知",
+    "xAI (Grok) OAuth": "xAI (Grok) OAuth",
+    "Sign in with xAI (Grok) OAuth in Settings > Models to use this provider.": "このプロバイダーを使うには、設定 > モデル で xAI (Grok) OAuth にサインインしてください。",
+    "This output was withheld because it contains patient information. Print only aggregates with direct identifiers removed.": "患者情報が含まれるため、この出力はモデルに渡しません。個人情報を除いた集計だけを出力してください。",
+    "Individual patient rows are not sent to the model. Row listings such as .head(), .tail(), or .sample(), per-row displays, one-person values, and one-person tables were blocked because they contain patient rows. Print only results that do not include row contents, such as means, counts, and group summaries.": "個々の患者の行はモデルに渡しません。.head()、.tail()、.sample() のような行の一覧、行ごとの表示、1人分の値、1人に絞った表は、患者ごとの行が含まれるためブロックしました。平均・件数・群ごとの集計のように、行の中身を含まない結果だけを出力してください。"
   }
 }

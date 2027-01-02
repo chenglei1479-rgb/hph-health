@@ -2,7 +2,7 @@ import type { ValidateProviderResult } from './settings'
 
 /** Classification endpoints are not chat providers and never enter conversation model catalogs. */
 export const TYPESAFE_MODEL_ID = 'jev-latest'
-export type ClassificationAdapter = 'typesafe' | 'openrouter' | 'opencode' | 'custom'
+export type ClassificationAdapter = 'typesafe' | 'openrouter' | 'opencode' | 'xai' | 'custom'
 export type ClassificationModel = { id: string; label: string }
 export const CLASSIFICATION_MODELS = {
   typesafe: [{ id: TYPESAFE_MODEL_ID, label: 'Jev Latest' }],
@@ -10,6 +10,13 @@ export const CLASSIFICATION_MODELS = {
   opencode: [
     { id: 'jev-1.13', label: 'Jev 1.13' },
     { id: 'jev-1.13-free', label: 'Jev 1.13 Free' }
+  ],
+  xai: [
+    { id: 'grok-4.7', label: 'Grok 4.7' },
+    { id: 'grok-4.6', label: 'Grok 4.6' },
+    { id: 'grok-4.5', label: 'Grok 4.5' },
+    { id: 'grok-4.3', label: 'Grok 4.3' },
+    { id: 'grok-build-0.1', label: 'Grok Build 0.1' }
   ]
 } satisfies Record<Exclude<ClassificationAdapter, 'custom'>, ClassificationModel[]>
 
@@ -20,8 +27,8 @@ export const classificationModelsForService = (service: {
 }): ClassificationModel[] => {
   if (service.adapter !== 'custom') {
     const catalog = CLASSIFICATION_MODELS[service.adapter]
-    if (service.adapter !== 'opencode') return catalog
-    // Zen stores the explicitly selected default first; retain the complete allowlisted catalog.
+    if (service.adapter !== 'opencode' && service.adapter !== 'xai') return catalog
+    // Keep the explicitly selected default first; retain the complete allowlisted catalog.
     const preferredId = service.modelId ?? service.models?.[0]
     return [
       ...catalog.filter((model) => model.id === preferredId),
@@ -52,7 +59,7 @@ export type ClassificationSnapshot = {
     id: string
     name: string
     /** Older snapshots contained only OpenRouter accounts and omitted this field. */
-    vendorId?: 'openrouter' | 'opencode'
+    vendorId?: 'openrouter' | 'opencode' | 'xai'
     maskedKey?: string
   }[]
 }

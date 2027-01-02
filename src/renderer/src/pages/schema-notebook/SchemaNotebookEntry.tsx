@@ -21,6 +21,34 @@ import { failureText, importFailureCopy } from './schema-notebook-error-copy'
 import { deliverableCardCopy } from '../home/deliverable-packages'
 import { loadSchemaNotebookDraft, saveSchemaNotebookDraft } from './schema-notebook-draft'
 
+const NOTEBOOK_REDACTION_NOTICES = [
+  'This output was withheld because it contains patient information. Print only aggregates with direct identifiers removed.',
+  'Individual patient rows are not sent to the model. Row listings such as .head(), .tail(), or .sample(), per-row displays, one-person values, and one-person tables were blocked because they contain patient rows. Print only results that do not include row contents, such as means, counts, and group summaries.',
+  '患者情報が含まれるため、この出力はモデルに渡しません。個人情報を除いた集計だけを出力してください。',
+  '個々の患者の行はモデルに渡しません。.head()、.tail()、.sample() のような行の一覧、行ごとの表示、1人分の値、1人に絞った表は、患者ごとの行が含まれるためブロックしました。平均・件数・群ごとの集計のように、行の中身を含まない結果だけを出力してください。'
+] as const
+
+const localizeNotebookOutput = (value: unknown, t: (key: string) => string): unknown => {
+  if (typeof value === 'string') {
+    if (value === NOTEBOOK_REDACTION_NOTICES[0] || value === NOTEBOOK_REDACTION_NOTICES[2])
+      return t(
+        'This output was withheld because it contains patient information. Print only aggregates with direct identifiers removed.'
+      )
+    if (value === NOTEBOOK_REDACTION_NOTICES[1] || value === NOTEBOOK_REDACTION_NOTICES[3])
+      return t(
+        'Individual patient rows are not sent to the model. Row listings such as .head(), .tail(), or .sample(), per-row displays, one-person values, and one-person tables were blocked because they contain patient rows. Print only results that do not include row contents, such as means, counts, and group summaries.'
+      )
+    return value
+  }
+  if (Array.isArray(value)) return value.map((entry) => localizeNotebookOutput(entry, t))
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, entry]) => [key, localizeNotebookOutput(entry, t)])
+    )
+  }
+  return value
+}
+
 // The transport chrome and the two actionable sentences live in schema-notebook-error-copy, so each
 // branch has a direct test; this module only decides where the failure is shown.
 
@@ -591,7 +619,9 @@ export const SchemaNotebookEntry = ({ projectId }: { projectId: string }): React
                 <div className="grid gap-2">
                   <pre aria-label={t('Local result')}>{result.local.stdout}</pre>
                   <p>{t('Masking check')}</p>
-                  <pre aria-label={t('Masking check')}>{JSON.stringify(result.forModel)}</pre>
+                  <pre aria-label={t('Masking check')}>
+                    {JSON.stringify(localizeNotebookOutput(result.forModel, t))}
+                  </pre>
                   <p>{t('Pseudonymized')}</p>
                 </div>
               ) : null}

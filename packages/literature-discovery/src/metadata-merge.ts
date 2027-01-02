@@ -8,6 +8,10 @@ import {
   type LiteratureMetadataValue
 } from './contracts.js'
 import { normalizeIdentifier } from './identifiers.js'
+import {
+  mergePublicationIntegrity,
+  publicationIntegrityFromCrossref
+} from '@aipoch/literature-citations/integrity'
 
 // Provider records may omit a title; persisted catalog items may not.
 const metadataProposalSchema = discoveryRecordSchema.extend({ title: z.string().default('') })
@@ -267,6 +271,10 @@ const mergeCrossrefMetadata = (
   mergeTypeField('issue', 'issue', message.issue ?? '')
   mergeTypeField('pages', 'pages', message.page ?? message['article-number'] ?? '')
   mergeTypeField('publisher', 'publisher', message.publisher ?? '')
+  item.typeFields = mergePublicationIntegrity(
+    item.typeFields,
+    publicationIntegrityFromCrossref(message as Record<string, unknown>)
+  )
 
   // Only unambiguous numeric dates participate in automatic year inference.
   const existingDateYear = publicationYear(item.issuedText)
@@ -497,6 +505,7 @@ const mergeMetadata = (
       merged.item.identifiers.push({ ...identifier, isPrimary: false })
     }
   }
+  merged.item.typeFields = mergePublicationIntegrity(merged.item.typeFields, incoming.typeFields)
   return merged
 }
 

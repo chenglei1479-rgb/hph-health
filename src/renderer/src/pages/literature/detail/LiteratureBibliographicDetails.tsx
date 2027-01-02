@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { JournalAttributes } from '../JournalAttributes'
 import { LiteratureSources } from '../LiteratureSources'
+import { PublicationIntegrityBadge } from '../PublicationIntegrityBadge'
 
 import { ExternalTextLink } from '@/components/ExternalTextLink'
 import type { LiteratureItemType } from '@aipoch/literature-citations/contracts'
@@ -44,7 +45,10 @@ export function LiteratureBibliographicDetails({
       ) : null}
       <JournalAttributes item={selectedItem.item} itemId={selectedItem.id} detail />
       <section className="py-4">
-        <h3 className="font-medium">{t('Publication metadata')}</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="font-medium">{t('Publication metadata')}</h3>
+          <PublicationIntegrityBadge item={selectedItem.item} />
+        </div>
         <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
           {[
             [t('Reference type'), itemTypeLabels[selectedItem.item.itemType]],
