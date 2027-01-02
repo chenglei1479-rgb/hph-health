@@ -1778,7 +1778,7 @@ const WorkspacePage = ({
             }) => (
               <div
                 className={`flex h-full min-h-0 min-w-[360px] flex-1 flex-col ${
-                  isPreviewPanelCollapsed ? 'md:pb-36' : ''
+                  isPreviewPanelCollapsed ? (activeSession ? 'md:pb-36' : 'md:pb-36 xl:pb-0') : ''
                 }`}
               >
                 <ScientificStatusPanel projectId={scopedProjectId} />
