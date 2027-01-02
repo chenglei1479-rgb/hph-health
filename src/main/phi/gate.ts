@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash } from 'node:crypto'
+import { CONNECTOR_CATALOG } from '@aipoch/connector-builtins/catalog'
 import { createLogger } from '@aipoch/diagnostics/node'
 import { englishNativeTranslator, type NativeTranslator } from '../locale/main-process-messages'
 import {
@@ -252,8 +253,35 @@ export const releaseFailureDiagnosticFields = (error: unknown): Record<string, u
     ...(errorCode ? { errorCode } : {}),
     isPhiError: phiFailureCodeOf(error) !== undefined,
     isVaultPathError: typeof code === 'string' && VAULT_PATH_ERROR_CODES.has(code),
-    hasErrorMessage: hasMessage
+    hasErrorMessage: hasMessage,
+    failureClass: classifyReleaseFailure(error)
   }
+}
+
+// Stable class for a caught release failure. The original message is never logged: a review-schema
+// rejection or a vault path can carry request text. Support can still tell a desktop-review transport
+// drop apart from an unclassified engine error.
+const classifyReleaseFailure = (error: unknown): string => {
+  let name = ''
+  let message = ''
+  try {
+    name =
+      typeof (error as { name?: unknown } | null)?.name === 'string' ? (error as Error).name : ''
+    message = error instanceof Error ? error.message : ''
+  } catch {
+    return 'unclassified'
+  }
+  if (name === 'ZodError') return 'review-schema'
+  if (
+    message.includes('Desktop disconnected') ||
+    message.includes('Desktop is not connected') ||
+    message.includes('Desktop runtime is disconnected') ||
+    message.includes('requires a connected Open-Science desktop')
+  )
+    return 'desktop-disconnected'
+  if (message.includes('Invalid privacy review response')) return 'review-response'
+  if (message.includes('privacy review')) return 'review-unavailable'
+  return 'unclassified'
 }
 
 // One place that decides what a caught release failure means. Typed gate errors keep their class; a
@@ -458,7 +486,7 @@ function patientSpans(text: string): PhiBlockedSpan[] {
 // A scanned string plus where it sits in the provider body (`input[2].content[0].text`, `system`).
 // The path describes structure only: object keys in a provider body come from provider schemas, and a
 // caller must never feed user-derived keys here (the blocking projection walks known content keys).
-type ScannedModelText = { text: string; field: string }
+type ScannedModelText = { text: string; field: string; publicScientific?: boolean }
 
 /** One blocked hit, as written to the log: never the matched text. */
 export type BlockedSpanDiagnostic = {
@@ -535,7 +563,7 @@ const diagnosticFor = (
   const diagnostics: BlockedSpanDiagnostic[] = []
   const spans: PhiBlockedSpan[] = []
   const downgraded: BlockedSpanDiagnostic[] = []
-  for (const { text, field } of values) {
+  for (const { text, field, publicScientific } of values) {
     // #266: a UUID inside a machine tool field is an artifact/version id, not patient text. The
     // detector keeps reporting it; only this field scope drops it, so the same UUID in a researcher's
     // message still blocks. Release mirrors this judgement in `releaseContentValue`.
@@ -548,7 +576,8 @@ const diagnosticFor = (
     const found = patientSpans(text).filter(
       (span) =>
         !(machineToolField && MACHINE_TOOL_EXEMPT_RULES.has(span.rule ?? '')) &&
-        !(machineToolField && !span.labeled && insideUuidIdentifier(text, span.start, span.end))
+        !(machineToolField && !span.labeled && insideUuidIdentifier(text, span.start, span.end)) &&
+        !(publicScientific && isPublicScientificMetadataSpan(span))
     )
     // Hash only when something was blocked: the gate runs on every outbound request, and a digest per
     // scanned string would be paid by every send that never blocks.
@@ -765,7 +794,7 @@ function collectModelContentStrings(body: unknown): ScannedModelText[] {
     return out
   }
   collectContentValue(body, '', out, isBlockingKey)
-  return out
+  return markPublicScientificOutputs(body, out)
 }
 
 async function releaseTextImpl(text: string, projectId: string): Promise<string> {
@@ -948,7 +977,12 @@ async function guardProviderBodyImpl(
     const texts = collectModelContentStrings(parsed)
     assertMachineMaySend(texts)
     if (texts.length === 0) await releaseThroughInstalledGate('', projectId)
-    const walked = await walkReleaseContent(parsed, projectId, collectors)
+    const walked = await walkReleaseContent(
+      parsed,
+      projectId,
+      collectors,
+      publicScientificOutputPrefixes(parsed)
+    )
     const text = JSON.stringify(walked)
     return text
   } catch (error) {
@@ -1097,84 +1131,94 @@ export async function releaseModelBoundValue<T>(value: T, projectId: string): Pr
   return JSON.parse(released) as T
 }
 
-// Public scientific connectors return registry metadata, not patient charts. Walking each short
-// field independently made `Prostate Cancer` a guessed name and `2018-06-01` a patient date, so
-// host.mcp refused the turn after the connector had already fetched the public record. Author
-// names, trial dates, journal abbreviations and page numbers stay in that public-metadata class.
-// Labelled patient text, phones, emails, addresses, chart numbers and real My Numbers still take
-// the strict release path, so a connector result that actually contains a patient record is not
-// sent through.
-const PUBLIC_METADATA_NAME_FIELDS = new Set([
-  'authors',
-  'author',
-  'last_name',
-  'fore_name',
-  'initials',
-  'collective_name',
-  'title',
-  'brief_title',
-  'journal',
-  'iso_abbreviation',
-  'sponsor',
-  'collaborators',
-  'conditions',
-  'interventions',
-  'facility',
-  'source',
-  'citation'
+// Public scientific connectors return registry metadata, not patient charts. Field-by-field
+// allowlists missed journal abbreviations, MeSH terms, affiliations, corresponding-author emails,
+// drug brand/generic names, sponsors and `last_updated`, so a single leftover hit sent the whole
+// payload through the strict chart gate. Bundled public read-only results therefore keep unlabelled
+// bibliographic and regulatory metadata, while labelled patient records, phones, chart numbers and
+// real My Numbers still take the strict path.
+const BUNDLED_PUBLIC_CONNECTOR_IDS = new Set(CONNECTOR_CATALOG.map((connector) => connector.id))
+const PUBLIC_SCIENTIFIC_METADATA_CATEGORIES = new Set<PhiCategory>([
+  'PERSON_NAME',
+  'PHYSICIAN_NAME',
+  'EMAIL',
+  'DATE',
+  'FACILITY',
+  'ADDRESS',
+  'INSURER_NO',
+  'INSURED_ID'
 ])
-const PUBLIC_METADATA_DATE_FIELDS = new Set([
-  'start_date',
-  'primary_completion_date',
-  'completion_date',
-  'publication_date',
-  'retrieved_at',
-  'updated',
-  'date',
-  'year',
-  'month',
-  'day'
-])
-const PUBLIC_METADATA_ID_FIELDS = new Set([
-  'pmid',
-  'pmc',
-  'doi',
-  'nct_id',
-  'id',
-  'pages',
-  'volume',
-  'issue',
-  'zip'
-])
+// Notebook tool arguments are JSON, so `host.mcp("pubmed"` arrives as `host.mcp(\"pubmed\"`.
+const HOST_MCP_CONNECTOR = /host\.mcp\(\s*\\?['"]([a-z0-9]+(?:-[a-z0-9]+)*)\\?['"]/gu
+const NAMESPACED_CONNECTOR = /^mcp__([a-z0-9]+(?:_[a-z0-9]+)*)__/u
 
-const fieldKeyOf = (field: string): string => {
-  const parts = field.split('.').filter(Boolean)
-  const last = parts[parts.length - 1] ?? ''
-  return last.replace(/\[\d+\]$/u, '')
+const isPublicScientificMetadataSpan = (span: PhiBlockedSpan): boolean =>
+  !span.labeled && PUBLIC_SCIENTIFIC_METADATA_CATEGORIES.has(span.category)
+
+const connectorIdFromToolName = (name: string): string | undefined => {
+  if (BUNDLED_PUBLIC_CONNECTOR_IDS.has(name)) return name
+  const namespaced = NAMESPACED_CONNECTOR.exec(name)
+  if (!namespaced) return undefined
+  const id = namespaced[1].replace(/_/gu, '-')
+  return BUNDLED_PUBLIC_CONNECTOR_IDS.has(id) ? id : undefined
 }
 
-const isPublicMetadataGuess = (field: string, span: PhiBlockedSpan): boolean => {
-  const key = fieldKeyOf(field)
-  if (
-    (span.category === 'PERSON_NAME' || span.category === 'PHYSICIAN_NAME') &&
-    (span.rule === 'guess-whole' ||
-      span.rule === 'guess-segment' ||
-      span.rule === 'latin-comma-pair') &&
-    (PUBLIC_METADATA_NAME_FIELDS.has(key) || /\[\d+\]$/u.test(field))
-  )
-    return true
-  if (
-    span.category === 'DATE' &&
-    span.rule === 'date-bare-iso' &&
-    PUBLIC_METADATA_DATE_FIELDS.has(key)
-  )
-    return true
-  if (
-    (span.rule === 'insurer-no-whole-6' || span.rule === 'insurer-no-whole-8') &&
-    PUBLIC_METADATA_ID_FIELDS.has(key)
-  )
-    return true
+const isPublicScientificCall = (call: { name?: unknown; arguments?: unknown }): boolean => {
+  if (typeof call.name === 'string' && connectorIdFromToolName(call.name)) return true
+  const args =
+    typeof call.arguments === 'string'
+      ? call.arguments
+      : call.arguments == null
+        ? ''
+        : JSON.stringify(call.arguments)
+  HOST_MCP_CONNECTOR.lastIndex = 0
+  for (const match of args.matchAll(HOST_MCP_CONNECTOR)) {
+    if (BUNDLED_PUBLIC_CONNECTOR_IDS.has(match[1])) return true
+  }
   return false
+}
+
+const publicScientificOutputPrefixes = (body: unknown): string[] => {
+  if (!body || typeof body !== 'object') return []
+  const input = (body as { input?: unknown }).input
+  if (!Array.isArray(input)) return []
+  const calls = new Map<string, { name?: unknown; arguments?: unknown }>()
+  for (const item of input) {
+    if (!item || typeof item !== 'object') continue
+    const record = item as {
+      type?: unknown
+      call_id?: unknown
+      name?: unknown
+      arguments?: unknown
+    }
+    if (record.type === 'function_call' && typeof record.call_id === 'string')
+      calls.set(record.call_id, record)
+  }
+  const prefixes: string[] = []
+  input.forEach((item, index) => {
+    if (!item || typeof item !== 'object') return
+    const record = item as { type?: unknown; call_id?: unknown }
+    if (record.type !== 'function_call_output' || typeof record.call_id !== 'string') return
+    const call = calls.get(record.call_id)
+    if (call && isPublicScientificCall(call)) prefixes.push(`input[${index}].output`)
+  })
+  return prefixes
+}
+
+const isPublicScientificField = (field: string, prefixes: readonly string[]): boolean =>
+  prefixes.some(
+    (prefix) => field === prefix || field.startsWith(`${prefix}.`) || field.startsWith(`${prefix}[`)
+  )
+
+const markPublicScientificOutputs = (
+  body: unknown,
+  texts: ScannedModelText[]
+): ScannedModelText[] => {
+  const prefixes = publicScientificOutputPrefixes(body)
+  if (prefixes.length === 0) return texts
+  return texts.map((entry) =>
+    isPublicScientificField(entry.field, prefixes) ? { ...entry, publicScientific: true } : entry
+  )
 }
 
 const collectPublicScientificStrings = (
@@ -1198,12 +1242,22 @@ const collectPublicScientificStrings = (
   }
 }
 
+const publicScientificTextHasPatientPhi = (text: string): boolean => {
+  try {
+    const parsed: unknown = JSON.parse(text)
+    if (parsed && typeof parsed === 'object') return publicScientificResultHasPatientPhi(parsed)
+  } catch {
+    // Notebook stdout is not always JSON; scan the raw public-connector text below.
+  }
+  return patientSpans(text).some((span) => !isPublicScientificMetadataSpan(span))
+}
+
 export function publicScientificResultHasPatientPhi(value: unknown): boolean {
+  if (typeof value === 'string') return publicScientificTextHasPatientPhi(value)
   const texts: Array<{ text: string; field: string }> = []
   collectPublicScientificStrings(value, '', texts)
-  for (const { text, field } of texts) {
-    const hits = patientSpans(text).filter((span) => !isPublicMetadataGuess(field, span))
-    if (hits.length > 0) return true
+  for (const { text } of texts) {
+    if (patientSpans(text).some((span) => !isPublicScientificMetadataSpan(span))) return true
   }
   return false
 }
@@ -1428,10 +1482,11 @@ type ReviewCollectors = {
 async function walkReleaseContent(
   body: unknown,
   projectId: string,
-  collectors: ReviewCollectors
+  collectors: ReviewCollectors,
+  publicScientificPrefixes: readonly string[] = []
 ): Promise<unknown> {
   if (typeof body === 'string' || Array.isArray(body)) {
-    return releaseContentValue(body, projectId, collectors)
+    return releaseContentValue(body, projectId, collectors, false, '', publicScientificPrefixes)
   }
   if (!body || typeof body !== 'object') return body
   const next: Record<string, unknown> = {}
@@ -1448,7 +1503,14 @@ async function walkReleaseContent(
     defineReleasedKey(
       next,
       typeof releasedKey === 'string' ? releasedKey : key,
-      await releaseContentValue(value, projectId, scope, agentReserved, childField('', key))
+      await releaseContentValue(
+        value,
+        projectId,
+        scope,
+        agentReserved,
+        childField('', key),
+        publicScientificPrefixes
+      )
     )
   }
   return next
@@ -1466,9 +1528,20 @@ async function releaseContentValue(
   projectId: string,
   collectors: ReviewCollectors,
   agentReserved = false,
-  field = ''
+  field = '',
+  publicScientificPrefixes: readonly string[] = []
 ): Promise<unknown> {
   if (typeof value === 'string') {
+    // Public scientific connector output is registry metadata. Leave it unchanged when it does not
+    // contain labelled patient records or structured patient identifiers, so citations, emails and
+    // drug names stay readable. Remaining patient PHI still takes the ordinary release path.
+    if (
+      isPublicScientificField(field, publicScientificPrefixes) &&
+      !publicScientificTextHasPatientPhi(value)
+    ) {
+      collectors.review.texts.push(value)
+      return value
+    }
     // #266: the release pass makes the same field judgement as the blocking pass. A UUID inside a
     // tool call's arguments or output is the artifact/version id the agent needs back; replacing it
     // would corrupt that id (the 2026-11-11 blocks). User text never gets this option.
@@ -1494,7 +1567,14 @@ async function releaseContentValue(
     const released: unknown[] = []
     for (const [index, item] of value.entries())
       released.push(
-        await releaseContentValue(item, projectId, collectors, agentReserved, `${field}[${index}]`)
+        await releaseContentValue(
+          item,
+          projectId,
+          collectors,
+          agentReserved,
+          `${field}[${index}]`,
+          publicScientificPrefixes
+        )
       )
     return released
   }
@@ -1521,7 +1601,8 @@ async function releaseContentValue(
           projectId,
           collectors,
           childReserved,
-          childField(field, key)
+          childField(field, key),
+          publicScientificPrefixes
         )
       )
     }

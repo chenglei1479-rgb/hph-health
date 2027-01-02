@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRemoteDesktopFileInteraction } from '../desktop-interaction'
-import { parseDesktopNativeResult, type DesktopNativeOperation } from '../desktop-native-contract'
+import {
+  desktopNativeRequestSchema,
+  parseDesktopNativeResult,
+  type DesktopNativeOperation
+} from '../desktop-native-contract'
 import { fetchProviderRequest } from '../settings/provider-fetch'
 import { englishNativeTranslator } from '../locale/main-process-messages'
 import { createDesktopPhiConfirmer } from './desktop-confirmer'
@@ -101,6 +105,13 @@ describe('Node model requests require the authenticated desktop review', () => {
     expect(native.operation).toBe('phi-review')
     expect(native.preview.text).not.toMatch(/架空 太郎|0098765/)
     expect(native.labels.confirm).toBe('Confirm send')
+    expect(() =>
+      desktopNativeRequestSchema.parse({
+        kind: 'native-request',
+        id: 1,
+        request: native
+      })
+    ).not.toThrow()
     finish({ confirmed })
     expect(await observed).toBe(confirmed ? 'sent' : 'blocked')
     expect(send).toHaveBeenCalledTimes(confirmed ? 1 : 0)

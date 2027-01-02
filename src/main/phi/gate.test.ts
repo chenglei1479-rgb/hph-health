@@ -955,6 +955,7 @@ describe('release failure diagnostics (#252)', () => {
     expect(log).toContain('"isPhiError":false')
     expect(log).toContain('"isVaultPathError":true')
     expect(log).toContain('"hasErrorMessage":true')
+    expect(log).toContain('"failureClass":"unclassified"')
     expect(log).not.toContain('private vault path')
     expect(log).not.toContain('someone')
   })
