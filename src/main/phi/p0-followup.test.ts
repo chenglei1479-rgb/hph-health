@@ -201,7 +201,90 @@ describe('PR #276 remaining P0 follow-ups', () => {
     }
     expect(sent.input[2]?.output).toContain('fictional_bar_chart.png')
     expect(sent.input[2]?.output).toContain('A=3 B=5 C=2')
-    expect(confirm).toHaveBeenCalled()
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [
+      'notebook chart',
+      '几何检查已通过，柱高与给定数值一致。接下来查看成图，确认预览可读后再发布。'
+    ],
+    [
+      'literature search',
+      '第一次连接器调用在发出前被拦截。没有返回题录。我改为分别调用三个来源，确认是哪一次触发了拦截。'
+    ]
+  ] as const)(
+    'sends a benign %s follow-up without opening a privacy review',
+    async (_label, assistantText) => {
+      installUnapprovedVault()
+      const confirm = vi.fn(async () => ({ confirmed: true }))
+      installPhiConfirmer(confirm)
+      const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{}'))
+      await expect(
+        fetchProviderRequest(fetchImpl, 'https://api.x.ai/v1/responses', {
+          method: 'POST',
+          body: JSON.stringify({
+            model: 'grok-4.7',
+            input: [
+              {
+                type: 'message',
+                role: 'user',
+                content: [
+                  {
+                    type: 'input_text',
+                    text: 'Plot fictional A=3, B=5, C=2 and publish the chart.'
+                  }
+                ]
+              },
+              {
+                type: 'function_call',
+                call_id: 'call_nb_1',
+                name: 'repl_execute',
+                arguments: '{"code":"print(3)"}'
+              },
+              {
+                type: 'function_call_output',
+                call_id: 'call_nb_1',
+                output: JSON.stringify({
+                  stdout: 'saved: fictional_category_counts.png\nA=3 B=5 C=2\n',
+                  workingFiles: [{ relativePath: 'fictional_category_counts.png' }]
+                })
+              },
+              {
+                type: 'message',
+                role: 'assistant',
+                content: [{ type: 'output_text', text: assistantText }]
+              }
+            ]
+          })
+        })
+      ).resolves.toBeInstanceOf(Response)
+      expect(fetchImpl).toHaveBeenCalledOnce()
+      expect(confirm).not.toHaveBeenCalled()
+    }
+  )
+
+  it('still opens a privacy review for a labelled patient name on an approved machine', async () => {
+    installMachineApproval(() => true)
+    installPhiGate(createVaultBackedGate(createMemoryPhiVault()))
+    const confirm = vi.fn(async () => ({ confirmed: true }))
+    installPhiConfirmer(confirm)
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{}'))
+    await fetchProviderRequest(fetchImpl, 'https://api.x.ai/v1/responses', {
+      method: 'POST',
+      body: JSON.stringify({
+        model: 'grok-4.7',
+        input: [
+          {
+            type: 'message',
+            role: 'user',
+            content: [{ type: 'input_text', text: '患者：山田 太郎 の経過を要約してください。' }]
+          }
+        ]
+      })
+    })
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(fetchImpl).toHaveBeenCalledOnce()
   })
 
   it.each([

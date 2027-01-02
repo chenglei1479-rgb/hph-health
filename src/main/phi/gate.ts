@@ -1282,6 +1282,14 @@ export async function checkConnectorQueryArgs(args: Record<string, unknown>): Pr
         await assertModelBoundTextReleased('', currentPhiProject())
         continue
       }
+      // Short scientific queries such as "Lung Cancer" or チェックポイント阻害薬 are the same
+      // whole-string shape as a personal name. RefusePatientQuery already ignores that guess;
+      // the later model-bound scan must do the same, or an unapproved machine blocks the search
+      // and an approved machine rewrites the query and then refuses the rewrite.
+      if (spans.length > 0 && spans.every((span) => isScientificWholeQueryNameGuess(value, span))) {
+        await assertModelBoundTextReleased('', currentPhiProject())
+        continue
+      }
       const released = await assertModelBoundTextReleased(value, currentPhiProject())
       if (released !== value) {
         const translate = blockTranslator
@@ -1360,6 +1368,15 @@ function isWholeQueryNameGuess(text: string, span: PhiBlockedSpan): boolean {
   const trimmed = text.trim()
   if (span.text !== trimmed) return false
   return !/患者|氏名|さん|Pt:|キーパーソン|長男|長女|娘の/.test(text)
+}
+
+// Public literature search terms are often 5-17 characters and name-shaped: "Lung Cancer",
+// 非小細胞肺癌, ペムブロリズマブ. A personal-name query without a scientific token stays refused.
+const SCIENTIFIC_QUERY_TERM =
+  /cancer|carcinoma|tumou?r|neoplasm|inhibitor|checkpoint|immun|therapy|syndrome|nsclc|sclc|lymphoma|leukemia|melanoma|diabetes|asthma|pneumonia|癌|がん|薬|剤|疗法|療法|阻害|免疫|細胞|细胞|検査|检查|腫瘍|肿瘤|転移|抗体|チェックポイント|マブ/iu
+
+function isScientificWholeQueryNameGuess(text: string, span: PhiBlockedSpan): boolean {
+  return isWholeQueryNameGuess(text, span) && SCIENTIFIC_QUERY_TERM.test(text)
 }
 
 export function refuseConnectorQueryArgs(args: Record<string, unknown>): void {

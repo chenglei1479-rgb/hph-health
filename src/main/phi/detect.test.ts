@@ -203,6 +203,30 @@ describe('assistant plan lines recovered from the block digests (#244)', () => {
   )
 })
 
+// PR #278 retest: literature and Notebook follow-up turns opened a privacy review because
+// guess-segment read ordinary assistant clauses as person names. Those clauses are 6-7 characters,
+// inside the kanji-name window, and they contain simplified Chinese characters that Japanese names
+// do not use.
+describe('assistant follow-up clauses are not names', () => {
+  it.each([
+    '几何检查已通过，柱高与给定数值一致。接下来查看成图，确认预览可读后再发布。',
+    '第一次连接器调用在发出前被拦截。没有返回题录。我改为分别调用三个来源，确认是哪一次触发了拦截。',
+    '几何检查已通过',
+    '接下来查看成图',
+    '没有返回题录',
+    '解析メモ'
+  ])('releases the follow-up clause %s', (text) => {
+    expect(namesOf(text)).toEqual([])
+  })
+
+  it.each(['山田太郎', '佐藤 花子', '椎名凛太郎', '勅使河原剛太朗', '長谷川太郎左衛門'])(
+    'still masks the reviewed name %s',
+    (text) => {
+      expect(namesOf(text)).toContain(text)
+    }
+  )
+})
+
 // #266: the detector keeps its shape judgement — a span inside a UUID is still reported here — and the
 // field scope in gate.ts decides whether that span is patient text. These pin the helper the gate uses.
 describe('UUID containment is a field decision (#266)', () => {
