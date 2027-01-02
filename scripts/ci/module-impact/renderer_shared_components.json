@@ -216,6 +216,7 @@
       "src/renderer/src/main.render.test.tsx",
       "src/renderer/src/pages/home/HomePage.persistence.test.tsx",
       "src/renderer/src/pages/home/HomePage.render.test.tsx",
+      "src/renderer/src/pages/home/HomePage.workflow-launch.render.test.tsx",
       "src/renderer/src/pages/home/ProjectFormDialog.behavior.test.tsx",
       "src/renderer/src/pages/home/home-dialogs.render.test.tsx",
       "src/renderer/src/pages/literature/CitationStylesView.test.tsx",

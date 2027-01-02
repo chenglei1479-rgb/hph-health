@@ -28,6 +28,7 @@ import {
   PROJECT_NAME_MAX_LENGTH
 } from '../../../../shared/projects'
 import { DeleteDevicePatientData } from './DeleteDevicePatientData'
+import { visibleAgentContext } from './research-workflow-context'
 
 type ProjectFormDialogProps = {
   open: boolean
@@ -53,6 +54,8 @@ type ProjectFormDialogProps = {
   onConfirm: (event: React.FormEvent<HTMLFormElement>) => void
   projectId?: string
   canDeletePatientData?: boolean
+  sampleTopic?: string
+  onUseSampleTopic?: () => void
 }
 
 // Shared name + description + agent context form for creating and editing a project. All are
@@ -80,7 +83,9 @@ const ProjectFormDialog = ({
   onCancel,
   onConfirm,
   projectId,
-  canDeletePatientData = true
+  canDeletePatientData = true,
+  sampleTopic,
+  onUseSampleTopic
 }: ProjectFormDialogProps): React.JSX.Element => {
   const { t } = useTranslation()
   const nameInputRef = useRef<HTMLInputElement>(null)
@@ -155,10 +160,28 @@ const ProjectFormDialog = ({
                   aria-required={true}
                   value={nameDraft}
                   onChange={(event) => onNameChange(event.target.value)}
-                  placeholder={t('e.g. Reproduction of published research')}
+                  placeholder={
+                    sampleTopic?.trim() ? sampleTopic : t('e.g. Reproduction of published research')
+                  }
                   maxLength={PROJECT_NAME_MAX_LENGTH}
                   className={`${dialogFormInputClassName} h-9 px-3 text-sm`}
                 />
+                {sampleTopic && onUseSampleTopic ? (
+                  <p
+                    className={`${dialogFormHelpClassName} mt-2 flex flex-wrap items-baseline gap-x-2`}
+                  >
+                    <span>{t('Try this example:')}</span>
+                    <button
+                      type="button"
+                      data-testid="project-form-sample-topic"
+                      disabled={isSubmitting}
+                      onClick={onUseSampleTopic}
+                      className="cursor-pointer text-left font-medium text-primary underline decoration-primary/40 underline-offset-2 hover:text-primary/80 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                    >
+                      {sampleTopic}
+                    </button>
+                  </p>
+                ) : null}
               </div>
               <div>
                 <label className={dialogFormLabelClassName} htmlFor="project-form-description">
@@ -222,7 +245,7 @@ const ProjectFormDialog = ({
                   <dt>{t('Description')}</dt>
                   <dd>{conflictProject.description}</dd>
                   <dt>{t('Agent Context')}</dt>
-                  <dd>{conflictProject.agentContext}</dd>
+                  <dd>{visibleAgentContext(conflictProject.agentContext ?? '')}</dd>
                 </dl>
                 <p className="text-sm text-muted-foreground">
                   {t(

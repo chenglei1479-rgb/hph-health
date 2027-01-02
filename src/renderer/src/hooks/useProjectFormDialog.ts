@@ -4,6 +4,11 @@ import { useTranslation } from 'react-i18next'
 import type { Project } from '../../../shared/projects'
 import { useNavigationStore } from '@/stores/navigation-store'
 import { useProjectStore } from '@/stores/project-store'
+import {
+  mergeWorkflowInstructions,
+  restoreWorkflowModeLines,
+  visibleAgentContext
+} from '@/pages/home/research-workflow-context'
 
 type ProjectFormState =
   { mode: 'create' } | { mode: 'edit'; projectId: string; expectedUpdatedAt: number }
@@ -33,6 +38,8 @@ type ProjectFormDialogProps = {
   onConfirm: (event: React.FormEvent<HTMLFormElement>) => void
   projectId?: string
   canDeletePatientData?: boolean
+  sampleTopic?: string
+  onUseSampleTopic?: () => void
 }
 
 type UseProjectFormDialogResult = {
@@ -45,6 +52,8 @@ type ProjectFormInitialValues = {
   name?: string
   description?: string
   agentContext?: string
+  reuseExistingName?: boolean
+  sampleTopic?: string
 }
 
 type UseProjectFormDialogOptions = {
@@ -62,6 +71,7 @@ const useProjectFormDialog = (
   const { t } = useTranslation()
   const createProject = useProjectStore((state) => state.createProject)
   const updateProject = useProjectStore((state) => state.updateProject)
+  const projects = useProjectStore((state) => state.projects)
   const openProject = useNavigationStore((state) => state.openProject)
 
   const [formState, setFormState] = useState<ProjectFormState | null>(null)
@@ -74,19 +84,27 @@ const useProjectFormDialog = (
   const [formError, setFormError] = useState<string | undefined>(undefined)
   const [discardConfirmationOpen, setDiscardConfirmationOpen] = useState(false)
   const initialDraft = useRef({ name: '', description: '', agentContext: '' })
+  const hiddenModeSource = useRef('')
+  const reuseExistingName = useRef(false)
+  const [sampleTopic, setSampleTopic] = useState<string>()
 
   const openCreateDialog = useCallback(
     (initialValues: ProjectFormInitialValues = {}): void => {
       // A submission is in flight: ignore reopens so the pending mutation keeps its drafts.
       if (isSubmitting) return
 
+      const storedContext = initialValues.agentContext ?? ''
+      const visibleContext = visibleAgentContext(storedContext)
+      hiddenModeSource.current = storedContext
+      reuseExistingName.current = initialValues.reuseExistingName === true
+      setSampleTopic(initialValues.sampleTopic)
       initialDraft.current = { name: '', description: '', agentContext: '' }
       setDiscardConfirmationOpen(false)
       setConflictProject(undefined)
       setFormState({ mode: 'create' })
       setNameDraft(initialValues.name ?? '')
       setDescriptionDraft(initialValues.description ?? '')
-      setAgentContextDraft(initialValues.agentContext ?? '')
+      setAgentContextDraft(visibleContext)
       setFormError(undefined)
       setErrorDetail(undefined)
     },
@@ -98,10 +116,15 @@ const useProjectFormDialog = (
       // A submission is in flight: ignore reopens so the pending mutation keeps its drafts.
       if (isSubmitting) return
 
+      const storedContext = project.agentContext ?? ''
+      const visibleContext = visibleAgentContext(storedContext)
+      hiddenModeSource.current = storedContext
+      reuseExistingName.current = false
+      setSampleTopic(undefined)
       initialDraft.current = {
         name: project.name,
         description: project.description,
-        agentContext: project.agentContext ?? ''
+        agentContext: visibleContext
       }
       setDiscardConfirmationOpen(false)
       setConflictProject(undefined)
@@ -112,7 +135,7 @@ const useProjectFormDialog = (
       })
       setNameDraft(project.name)
       setDescriptionDraft(project.description)
-      setAgentContextDraft(project.agentContext ?? '')
+      setAgentContextDraft(visibleContext)
       setFormError(undefined)
       setErrorDetail(undefined)
     },
@@ -149,22 +172,39 @@ const useProjectFormDialog = (
     if (!formState || !name || isSubmitting || conflictProject || discardConfirmationOpen) return
 
     const description = descriptionDraft.trim()
-    const agentContext = agentContextDraft.trim()
+    const restoredContext = restoreWorkflowModeLines(agentContextDraft, hiddenModeSource.current)
     const isCreate = formState.mode === 'create'
+    const reusable =
+      isCreate && reuseExistingName.current
+        ? projects.find(
+            (project) => project.archivedAt === undefined && project.name.trim() === name
+          )
+        : undefined
+    const agentContext = reusable
+      ? mergeWorkflowInstructions(reusable.agentContext ?? '', restoredContext)
+      : restoredContext
 
     setIsSubmitting(true)
     setFormError(undefined)
     setErrorDetail(undefined)
 
-    const request = isCreate
-      ? createProject({ name, description, agentContext })
-      : updateProject({
-          id: formState.projectId,
+    const request = reusable
+      ? updateProject({
+          id: reusable.id,
           name,
           description,
           agentContext,
-          expectedUpdatedAt: formState.expectedUpdatedAt
+          expectedUpdatedAt: reusable.updatedAt
         })
+      : isCreate
+        ? createProject({ name, description, agentContext })
+        : updateProject({
+            id: formState.projectId,
+            name,
+            description,
+            agentContext,
+            expectedUpdatedAt: formState.expectedUpdatedAt
+          })
 
     void request
       .then((project) => {
@@ -237,10 +277,11 @@ const useProjectFormDialog = (
       onLoadLatest: conflictProject ? () => openEditDialog(conflictProject) : undefined,
       onKeepDraft: conflictProject
         ? () => {
+            hiddenModeSource.current = conflictProject.agentContext ?? ''
             initialDraft.current = {
               name: conflictProject.name,
               description: conflictProject.description,
-              agentContext: conflictProject.agentContext ?? ''
+              agentContext: visibleAgentContext(conflictProject.agentContext ?? '')
             }
             setFormState({
               mode: 'edit',
@@ -261,6 +302,9 @@ const useProjectFormDialog = (
       onCancel: requestCloseFormDialog,
       projectId: formState?.mode === 'edit' ? formState.projectId : undefined,
       canDeletePatientData: options.canDeletePatientData ?? true,
+      sampleTopic: formState?.mode === 'create' ? sampleTopic : undefined,
+      onUseSampleTopic:
+        formState?.mode === 'create' && sampleTopic ? () => setNameDraft(sampleTopic) : undefined,
       onConfirm: confirmForm
     }
   }

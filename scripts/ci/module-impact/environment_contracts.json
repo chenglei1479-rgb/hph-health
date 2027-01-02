@@ -190,6 +190,7 @@
       "src/renderer/src/App.test.tsx",
       "src/renderer/src/pages/home/HomePage.persistence.test.tsx",
       "src/renderer/src/pages/home/HomePage.render.test.tsx",
+      "src/renderer/src/pages/home/HomePage.workflow-launch.render.test.tsx",
       "src/renderer/src/main.render.test.tsx",
       "src/renderer/src/pages/workspace/workspace-conversation-controller.test.ts",
       "src/renderer/src/lib/compute/WorkspaceComputeRecoveryBridge.render.test.tsx",

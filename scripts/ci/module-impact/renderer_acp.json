@@ -66,6 +66,7 @@
       "src/renderer/src/main.render.test.tsx",
       "src/renderer/src/pages/home/HomePage.persistence.test.tsx",
       "src/renderer/src/pages/home/HomePage.render.test.tsx",
+      "src/renderer/src/pages/home/HomePage.workflow-launch.render.test.tsx",
       "src/renderer/src/pages/workspace/ComposerMessageQueue.interaction.test.tsx",
       "src/renderer/src/pages/workspace/ConversationExportDialog.interaction.test.tsx",
       "src/renderer/src/pages/workspace/ConversationPanel.interaction.test.tsx",

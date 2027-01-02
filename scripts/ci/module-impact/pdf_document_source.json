@@ -321,6 +321,7 @@
       "src/main/session-plan/plan-context-file.shell.integration.test.ts",
       "src/renderer/src/hooks/useLifecycleSync.test.tsx",
       "src/renderer/src/pages/home/HomePage.render.test.tsx",
+      "src/renderer/src/pages/home/HomePage.workflow-launch.render.test.tsx",
       "src/renderer/src/pages/workspace/WorkspaceMessageScroller.render.test.tsx",
       "src/renderer/src/pages/workspace/previews/preview-registry.test.tsx",
       "src/renderer/src/components/global-search/GlobalSearchDialog.i18n.render.test.tsx",

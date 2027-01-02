@@ -169,7 +169,7 @@ const MedicalResearchLaunchpad = ({
         )
       )
   }
-  const themeReady = researchTheme.trim().length > 0
+  const theme = researchTheme.trim()
 
   return (
     <section
@@ -233,8 +233,7 @@ const MedicalResearchLaunchpad = ({
                 type="button"
                 data-testid={`home-entry-${id}`}
                 data-home-entry={id}
-                disabled={!themeReady}
-                onClick={() => selectWorkflow(workflow, researchTheme.trim())}
+                onClick={() => selectWorkflow(workflow, theme)}
                 className={cn(homeCardInteractiveClassName, 'min-h-44')}
               >
                 <span className="flex w-full items-start justify-between gap-4">
@@ -319,9 +318,8 @@ const MedicalResearchLaunchpad = ({
               key={id}
               type="button"
               data-testid={`home-senior-entry-${id}`}
-              disabled={!themeReady}
-              onClick={() => selectWorkflow(workflow, researchTheme.trim())}
-              className="group flex w-full cursor-pointer flex-col items-start gap-1 rounded-lg py-2 text-left hover:bg-bg-200 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={() => selectWorkflow(workflow, theme)}
+              className="group flex w-full cursor-pointer flex-col items-start gap-1 rounded-lg py-2 text-left hover:bg-bg-200 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
               <span
                 className={cn(
@@ -338,12 +336,11 @@ const MedicalResearchLaunchpad = ({
         {deliveryLedger.lastCompletionId && !deliveryLedger.homeCardDismissed ? (
           <PackNextStepCard
             completionId={deliveryLedger.lastCompletionId}
-            continueDisabled={!themeReady}
             onDismiss={dismissPackDeliveryHomeCard}
             onContinue={() => {
               const step = nextStepAfter(deliveryLedger.lastCompletionId!)
-              if (!step || step.kind !== 'available' || !themeReady) return
-              selectWorkflow(step.id, researchTheme.trim())
+              if (!step || step.kind !== 'available') return
+              selectWorkflow(step.id, theme)
             }}
           />
         ) : null}
@@ -417,16 +414,15 @@ const MedicalResearchLaunchpad = ({
                 key={id}
                 type="button"
                 data-testid={`research-entry-${id}`}
-                disabled={!themeReady}
                 onClick={() =>
                   selectWorkflow(
                     id === 'analysis'
                       ? (entries.find((entry) => entry.id === 'analyze-data')?.workflow ?? id)
                       : id,
-                    researchTheme.trim()
+                    theme
                   )
                 }
-                className="flex w-full min-w-0 items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-bg-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                className="flex w-full min-w-0 items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-bg-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span className={homeBodyClassName}>{title}</span>

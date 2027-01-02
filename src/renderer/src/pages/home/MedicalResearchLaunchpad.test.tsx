@@ -77,17 +77,17 @@ it('shows three primary entries in order and keeps the research-step entries beh
     const primary = ['analyze-data', 'write-abstract', 'mentor-prep'].map((id) =>
       host.querySelector<HTMLButtonElement>(`[data-testid="home-entry-${id}"]`)
     )
-    expect(primary.every((button) => button?.disabled)).toBe(true)
+    expect(primary.every((button) => button && !button.disabled)).toBe(true)
     const senior = ['reviewer-response', 'draft-review'].map((id) =>
       host.querySelector<HTMLButtonElement>(`[data-testid="home-senior-entry-${id}"]`)
     )
-    expect(senior.every((button) => button?.disabled)).toBe(true)
+    expect(senior.every((button) => button && !button.disabled)).toBe(true)
     expect(host.textContent).toContain('Respond to reviewers and revise the English manuscript')
     expect(host.textContent).toContain('Review colleague and trainee drafts')
 
+    await act(async () => primary[0]!.click())
+    expect(select).toHaveBeenCalledWith('analysis', '')
     await act(async () => host.querySelector<HTMLButtonElement>('button')!.click())
-    expect(primary.every((button) => button && !button.disabled)).toBe(true)
-    expect(senior.every((button) => button && !button.disabled)).toBe(true)
     await act(async () => primary[0]!.click())
     await act(async () => primary[1]!.click())
     await act(async () => primary[2]!.click())
@@ -114,6 +114,7 @@ it('shows three primary entries in order and keeps the research-step entries beh
     await act(async () => entries[1]!.click())
     expect(select.mock.calls.map(([workflow]) => workflow)).toEqual([
       'analysis',
+      'analysis',
       'writing-pack',
       'mentor-pack',
       'reviewer-response',
@@ -124,7 +125,38 @@ it('shows three primary entries in order and keeps the research-step entries beh
     expect(analysisStep?.textContent).toContain('Data analysis')
     expect(document.body.querySelector('[data-testid="statistician-export-dialog"]')).toBeNull()
     expect(document.body.textContent).not.toContain('個体データ')
-    expect(select.mock.calls[0][1].length).toBeGreaterThan(0)
+    expect(select.mock.calls[1][1].length).toBeGreaterThan(0)
+  } finally {
+    await act(async () => root.unmount())
+  }
+})
+
+it('lets doctors start any of the five home workflows before typing a research topic', async () => {
+  initI18n('ja')
+  const { host, root, select } = await renderLaunchpad()
+  try {
+    const theme = host.querySelector<HTMLTextAreaElement>('#medical-research-theme')
+    expect(theme?.value).toBe('')
+    const entries = ['analyze-data', 'write-abstract', 'mentor-prep'].map((id) =>
+      host.querySelector<HTMLButtonElement>(`[data-testid="home-entry-${id}"]`)
+    )
+    const senior = ['reviewer-response', 'draft-review'].map((id) =>
+      host.querySelector<HTMLButtonElement>(`[data-testid="home-senior-entry-${id}"]`)
+    )
+    expect([...entries, ...senior].every((button) => button && !button.disabled)).toBe(true)
+    expect(host.textContent).not.toContain('β／種期間中')
+    expect(host.textContent).not.toContain('種期間')
+    expect(host.textContent).toContain('β期間中')
+    for (const button of [...entries, ...senior]) {
+      await act(async () => button!.click())
+    }
+    expect(select.mock.calls.map(([workflow, topic]) => [workflow, topic])).toEqual([
+      ['analysis', ''],
+      ['writing-pack', ''],
+      ['mentor-pack', ''],
+      ['reviewer-response', ''],
+      ['draft-review', '']
+    ])
   } finally {
     await act(async () => root.unmount())
   }

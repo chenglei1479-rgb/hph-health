@@ -5,7 +5,9 @@ import {
   bindPendingWorkflowContext,
   claimPendingWorkflowContext,
   clearPendingWorkflowContext,
-  mergeWorkflowInstructions
+  mergeWorkflowInstructions,
+  restoreWorkflowModeLines,
+  visibleAgentContext
 } from './research-workflow-context'
 import {
   followUpContextAddition,
@@ -41,6 +43,18 @@ it('stores analysis instructions and the mode line in agent context', () => {
   expect(visibleResearchPrompt(t, 'analysis', 'theme')).not.toContain(
     'For data analysis, ask the researcher'
   )
+})
+
+it('hides workflow and package mode lines from the user-editable agent context', () => {
+  for (const workflow of ['analysis', 'writing-pack', 'mentor-pack'] as const) {
+    const stored = workflowAgentContextPrefix(t, workflow)
+    const visible = visibleAgentContext(stored)
+    expect(visible).not.toContain('Workflow mode:')
+    expect(visible).not.toContain('Package mode:')
+    expect(restoreWorkflowModeLines(visible, stored)).toContain(
+      workflow === 'analysis' ? WORKFLOW_MODE_ANALYSIS_LINE : `Package mode: ${workflow}`
+    )
+  }
 })
 
 it('keeps the mentor-pack id while instructing research-plan and RQ structuring', () => {

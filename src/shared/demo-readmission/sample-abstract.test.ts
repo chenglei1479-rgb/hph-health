@@ -69,6 +69,15 @@ it('ships the seeded fictional cohort and a static abstract with the required la
     /[设网软数据夹缓认项连组织际检验证权应务边浅业开关闭结]/
   )
   expect(built.documents.ja.html).not.toMatch(/まもなく|soon|shortly/)
+  for (const locale of LOCALES) {
+    const html = built.documents[locale].html
+    expect(html).not.toContain('resources/demo-readmission/cohort.csv')
+    expect(html).not.toContain('readmitted_30d')
+    expect(html).not.toContain('provenance')
+    expect(html).not.toContain('SYNTHETIC')
+    expect(html).not.toContain('ベースリオ')
+  }
+  expect(built.documents.ja.html).toContain('Baselio')
 
   const source = readFileSync('scripts/demo-readmission/generate.mjs', 'utf8')
   expect(source).not.toMatch(/fetch\(|https?:\/\/|wisp-science/)

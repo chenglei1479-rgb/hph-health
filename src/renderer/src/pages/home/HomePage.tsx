@@ -62,6 +62,8 @@ import { deliverableCardCopy, workflowRemindsEthicsApproval } from './deliverabl
 import { sessionWaitReasonLabelKeys } from '@/lib/session-wait-reason-labels'
 import { APP } from '../../../../shared/app-config'
 import { visibleResearchPrompt, workflowAgentContextPrefix } from './research-workflow-prompt'
+import { mergeWorkflowInstructions } from './research-workflow-context'
+import { findReusableResearchProject } from './research-topic-project'
 import { earliestCurrentDelegatedAttemptStartedAt } from '../../../../shared/delegated-work-projection'
 import { PROJECT_NAME_MAX_LENGTH, type Project } from '../../../../shared/projects'
 import type { EnvironmentCheckItem, EnvironmentCheckResult } from '../../../../shared/settings'
@@ -250,7 +252,11 @@ const HomePage = ({
           openProject(project.id, 'user')
           return
         }
-        const prompt = visibleResearchPrompt(t, selection.workflow, selection.theme)
+        const prompt = visibleResearchPrompt(
+          t,
+          selection.workflow,
+          selection.theme.trim() || project.name
+        )
         if (!startResearchConversation(project.id, prompt)) openProject(project.id, 'user')
         return
       }
@@ -630,18 +636,44 @@ const HomePage = ({
         )
       }
     }
+    const agentContext = [
+      workflowAgentContextPrefix(t, workflow),
+      t(
+        'Support academic medical research without diagnosing, recommending treatment, or replacing a clinician. Work one stage at a time and wait for the researcher’s explicit confirmation before advancing or taking external action; silence is not approval. For every material conclusion, show a traceable evidence record with verified PMID, DOI when available, journal, year, supporting excerpt or result, and a clickable source link. Distinguish evidence from interpretation and label unverified details. Preserve Answer → Evidence → Data → Code → Result by recording source evidence, anonymized input files and variables, cohort filters, exclusions, analysis code and version, methods, parameters, and actual outputs. Require confirmation of PICO before search planning, search strategy before retrieval, included studies before synthesis, study design and statistical plan before analysis, and the final manuscript before completion. Never invent citations, identifiers, data, statistics, results, approvals, or registrations. Do not reproduce identifiable patient information; preserve raw data and ask before modifying files. Treat all plans, analyses, and manuscripts as drafts for qualified human review. For Japan-related research, flag ethics review and study registration for confirmation against current institutional and official guidance.'
+      )
+    ]
+      .filter((part) => part.length > 0)
+      .join('\n\n')
+    const reusable = findReusableResearchProject(projects, theme)
+    if (reusable) {
+      setSelectedMedicalWorkflow({ workflow, theme })
+      void updateProject({
+        id: reusable.id,
+        description: templates[workflow].description,
+        agentContext: mergeWorkflowInstructions(reusable.agentContext ?? '', agentContext),
+        expectedUpdatedAt: reusable.updatedAt
+      })
+        .then((project) => {
+          const target = project ?? reusable
+          const prompt = visibleResearchPrompt(t, workflow, theme.trim() || target.name)
+          if (!startResearchConversation(target.id, prompt)) openProject(target.id, 'user')
+        })
+        .catch(() => {
+          const prompt = visibleResearchPrompt(t, workflow, theme.trim() || reusable.name)
+          if (!startResearchConversation(reusable.id, prompt)) openProject(reusable.id, 'user')
+        })
+        .finally(() => setSelectedMedicalWorkflow(undefined))
+      return
+    }
     setSelectedMedicalWorkflow({ workflow, theme })
     openCreateDialog({
       name: theme.slice(0, PROJECT_NAME_MAX_LENGTH),
       description: templates[workflow].description,
-      agentContext: [
-        workflowAgentContextPrefix(t, workflow),
-        t(
-          'Support academic medical research without diagnosing, recommending treatment, or replacing a clinician. Work one stage at a time and wait for the researcher’s explicit confirmation before advancing or taking external action; silence is not approval. For every material conclusion, show a traceable evidence record with verified PMID, DOI when available, journal, year, supporting excerpt or result, and a clickable source link. Distinguish evidence from interpretation and label unverified details. Preserve Answer → Evidence → Data → Code → Result by recording source evidence, anonymized input files and variables, cohort filters, exclusions, analysis code and version, methods, parameters, and actual outputs. Require confirmation of PICO before search planning, search strategy before retrieval, included studies before synthesis, study design and statistical plan before analysis, and the final manuscript before completion. Never invent citations, identifiers, data, statistics, results, approvals, or registrations. Do not reproduce identifiable patient information; preserve raw data and ask before modifying files. Treat all plans, analyses, and manuscripts as drafts for qualified human review. For Japan-related research, flag ethics review and study registration for confirmation against current institutional and official guidance.'
-        )
-      ]
-        .filter((part) => part.length > 0)
-        .join('\n\n')
+      agentContext,
+      reuseExistingName: true,
+      sampleTopic: t(
+        'I want to study the treatment effect of immune checkpoint inhibitors in patients with lung cancer.'
+      )
     })
   }
 

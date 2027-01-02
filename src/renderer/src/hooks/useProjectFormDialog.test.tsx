@@ -237,6 +237,34 @@ describe('useProjectFormDialog', () => {
     hook.unmount()
   })
 
+  it('hides stored workflow mode lines in the editable agent context and restores them on save', async () => {
+    const update = vi.fn().mockResolvedValue(createProject({ name: 'Research' }))
+    setProjectsApi({ update })
+    const hook = renderHook()
+
+    act(() =>
+      hook.current().openEditDialog(
+        createProject({
+          agentContext: 'Keep the cohort fictional.\nWorkflow mode: analysis'
+        })
+      )
+    )
+
+    expect(hook.current().dialogProps.agentContextDraft).toBe('Keep the cohort fictional.')
+    expect(hook.current().dialogProps.agentContextDraft).not.toContain('Workflow mode:')
+
+    await act(async () => submitForm(hook.current()))
+
+    expect(update).toHaveBeenCalledWith({
+      id: 'project-1',
+      name: 'Research',
+      description: 'A project',
+      agentContext: 'Keep the cohort fictional.\nWorkflow mode: analysis',
+      expectedUpdatedAt: 1
+    })
+    hook.unmount()
+  })
+
   it('prefills an empty agent context draft for projects stored before the field existed', () => {
     const hook = renderHook()
 
