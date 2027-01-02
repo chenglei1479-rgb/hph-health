@@ -397,4 +397,16 @@ describe('writing safeguards', () => {
     expect(declarationValue(host)).not.toContain('エージェントによる実行の記録がない')
     expect(host.querySelectorAll('[data-writing-safeguards-statement]')).toHaveLength(2)
   })
+
+  it('docks the launcher above the chat composer instead of over the input', async () => {
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    await act(async () => {
+      root?.render(<WritingSafeguardsEntry />)
+    })
+    const dock = container.querySelector('[data-testid="writing-safeguards-dock"]')
+    expect(dock?.className).toContain('bottom-16')
+    expect(dock?.className).not.toContain('bottom-3')
+  })
 })

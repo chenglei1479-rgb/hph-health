@@ -12,19 +12,32 @@ import { MobilePreviewSheet } from './MobilePreviewSheet'
 import { PreviewPanel } from './PreviewPanel'
 import type { RestoredPlanResponder } from './session-plan/SessionPlanSurfaces'
 import type { PreviewInteractionPort } from './previews/preview-types'
+import {
+  CHAT_PANEL_MIN_WIDTH_PX,
+  PREVIEW_PANEL_DEFAULT_WIDTH_PX,
+  PREVIEW_PANEL_MAX_WIDTH_PX,
+  PREVIEW_PANEL_MIN_WIDTH_PX,
+  SIDEBAR_PANEL_MAX_WIDTH_PX,
+  SIDEBAR_PANEL_MIN_WIDTH_PX,
+  loadPersistedSidebarWidthPx,
+  persistSidebarWidthPx
+} from './workspace-pane-layout'
 
 const PANEL_COLLAPSED_SIZE = 0
-const PANEL_COLLAPSED_SIZE_CSS = `${PANEL_COLLAPSED_SIZE}%`
-const PANEL_COLLAPSED_THRESHOLD = 0.1
+const PANEL_COLLAPSED_THRESHOLD_PERCENT = 0.1
+const PANEL_COLLAPSED_THRESHOLD_PX = 1
 
-const SIDEBAR_PANEL_DEFAULT_SIZE = 16
-const SIDEBAR_PANEL_DEFAULT_SIZE_CSS = `${SIDEBAR_PANEL_DEFAULT_SIZE}%`
-const SIDEBAR_PANEL_MIN_OPEN_SIZE = 16
 const SIDEBAR_TOGGLE_RIGHT_INSET = 38
 
-const PREVIEW_PANEL_DEFAULT_SIZE = 40
-const PREVIEW_PANEL_DEFAULT_SIZE_CSS = `${PREVIEW_PANEL_DEFAULT_SIZE}%`
-const PREVIEW_PANEL_MIN_OPEN_SIZE = 30
+type PanelSizeUnit = '%' | 'px'
+
+const collapsedSizeCss = (unit: PanelSizeUnit): string => `0${unit}`
+const formatPanelSize = (size: number, unit: PanelSizeUnit): string =>
+  `${Number(size.toFixed(unit === 'px' ? 0 : 3))}${unit}`
+const readPanelSize = (panelSize: PanelSize, unit: PanelSizeUnit): number =>
+  unit === 'px' ? panelSize.inPixels : panelSize.asPercentage
+const collapsedThreshold = (unit: PanelSizeUnit): number =>
+  unit === 'px' ? PANEL_COLLAPSED_THRESHOLD_PX : PANEL_COLLAPSED_THRESHOLD_PERCENT
 // Match the visible divider and its hit area to the resize library's hover/drag region.
 const WORKSPACE_RESIZE_HANDLE_CLASS_NAME =
   'z-20 after:w-5 before:top-0 before:h-full before:translate-y-0 before:bg-text-200 hover:before:opacity-100 focus-visible:before:opacity-100 data-[separator=hover]:before:opacity-100 data-[separator=active]:before:opacity-100 transition-opacity duration-200 ease-out'
@@ -47,6 +60,7 @@ type AnimatedResizablePanelOptions = {
   panelState: ResizablePanelState
   defaultOpenSize: number
   minOpenSize: number
+  sizeUnit?: PanelSizeUnit
   requestVersion?: number
   onPanelStateChange: (state: ResizablePanelState) => boolean | void
   onPixelWidthChange?: (width: number) => void
@@ -66,6 +80,7 @@ const useAnimatedResizablePanel = ({
   panelState,
   defaultOpenSize,
   minOpenSize,
+  sizeUnit = '%',
   requestVersion = 0,
   onPanelStateChange,
   onPixelWidthChange,
@@ -101,14 +116,14 @@ const useAnimatedResizablePanel = ({
         // Ignore motion callbacks that outlive the panel handle they were created for.
         if (currentPanel !== panel) return false
 
-        currentPanel.resize(`${Number(size.toFixed(3))}%`)
+        currentPanel.resize(formatPanelSize(size, sizeUnit))
         return true
       }
 
       const startFromSize = (currentSize: number): void => {
         if (
           options?.animate === false ||
-          Math.abs(currentSize - targetSize) <= PANEL_COLLAPSED_THRESHOLD ||
+          Math.abs(currentSize - targetSize) <= collapsedThreshold(sizeUnit) ||
           prefersReducedMotion()
         ) {
           resizePanel(targetSize)
@@ -126,7 +141,7 @@ const useAnimatedResizablePanel = ({
           const nextPanel = panelRef.current
           if (!nextPanel) return
 
-          const nextCurrentSize = nextPanel.getSize().asPercentage
+          const nextCurrentSize = readPanelSize(nextPanel.getSize(), sizeUnit)
           animationRef.current = animate(nextCurrentSize, targetSize, {
             ...panelAnimation,
             onUpdate: resizePanel,
@@ -142,7 +157,7 @@ const useAnimatedResizablePanel = ({
       }
 
       try {
-        startFromSize(panel.getSize().asPercentage)
+        startFromSize(readPanelSize(panel.getSize(), sizeUnit))
       } catch {
         // react-resizable-panels can expose the handle before its layout is registered.
         animationFrameRef.current = window.requestAnimationFrame(() => {
@@ -151,36 +166,37 @@ const useAnimatedResizablePanel = ({
           if (nextPanel !== panel) return
 
           try {
-            startFromSize(nextPanel.getSize().asPercentage)
+            startFromSize(readPanelSize(nextPanel.getSize(), sizeUnit))
           } catch {
             // A detached panel will be synchronized by the next state/layout pass.
           }
         })
       }
     },
-    []
+    [sizeUnit]
   )
 
   const onResize = useCallback(
     (panelSize: PanelSize, previousPanelSize: PanelSize | undefined): void => {
       onPixelWidthChange?.(panelSize.inPixels)
 
-      const isNearCollapsedSize = panelSize.asPercentage <= PANEL_COLLAPSED_THRESHOLD
+      const currentSize = readPanelSize(panelSize, sizeUnit)
+      const previousSize =
+        previousPanelSize === undefined ? undefined : readPanelSize(previousPanelSize, sizeUnit)
+      const isNearCollapsedSize = currentSize <= collapsedThreshold(sizeUnit)
       const animationDirection = animationDirectionRef.current
       const isOpeningAnimationResize =
         animationDirection === 'opening' &&
-        (previousPanelSize === undefined ||
-          panelSize.asPercentage >= previousPanelSize.asPercentage)
+        (previousSize === undefined || currentSize >= previousSize)
       const isClosingAnimationResize =
         animationDirection === 'closing' &&
-        (previousPanelSize === undefined ||
-          panelSize.asPercentage <= previousPanelSize.asPercentage)
+        (previousSize === undefined || currentSize <= previousSize)
 
       if (isNearCollapsedSize && isOpeningAnimationResize) return
       if (!isNearCollapsedSize && isClosingAnimationResize) return
 
       if (!isNearCollapsedSize && animationDirection === null) {
-        lastOpenSizeRef.current = panelSize.asPercentage
+        lastOpenSizeRef.current = currentSize
       }
 
       if (isNearCollapsedSize && document.activeElement === separatorRef.current) {
@@ -192,7 +208,14 @@ const useAnimatedResizablePanel = ({
         animatePanelSize(Math.max(lastOpenSizeRef.current, minOpenSize), 'opening')
       }
     },
-    [animatePanelSize, collapseFocusTargetRef, minOpenSize, onPanelStateChange, onPixelWidthChange]
+    [
+      animatePanelSize,
+      collapseFocusTargetRef,
+      minOpenSize,
+      onPanelStateChange,
+      onPixelWidthChange,
+      sizeUnit
+    ]
   )
 
   // Synchronize restored state on first layout without introducing an entrance animation.
@@ -229,7 +252,7 @@ const useAnimatedResizablePanel = ({
   return {
     panelRef,
     separatorRef,
-    minSize: isMinSizeRelaxed ? PANEL_COLLAPSED_SIZE_CSS : `${minOpenSize}%`,
+    minSize: isMinSizeRelaxed ? collapsedSizeCss(sizeUnit) : formatPanelSize(minOpenSize, sizeUnit),
     onResize
   }
 }
@@ -283,6 +306,13 @@ const useWorkspacePanelLayout = (
   // so the floating fallback can be positioned no matter which toggle instance holds the ref.
   const sidebarPixelWidthRef = useRef<number | null>(null)
   const sidebarStateRef = useRef(sidebarState)
+  const [initialSidebarWidthPx] = useState(() =>
+    loadPersistedSidebarWidthPx(typeof window === 'undefined' ? undefined : window.localStorage, {
+      viewportWidth: typeof window === 'undefined' ? 1280 : window.innerWidth,
+      previewOpen: previewPort.state === 'open'
+    })
+  )
+  const sidebarDefaultSizeCss = `${initialSidebarWidthPx}px`
 
   const rememberMobileSidebarReturnFocus = useCallback((): void => {
     const activeElement = document.activeElement
@@ -302,32 +332,48 @@ const useWorkspacePanelLayout = (
     (): void => setSidebarState((state) => (state === 'collapsed' ? 'open' : 'collapsed')),
     []
   )
-  const syncSidebarTogglePosition = useCallback((panelWidth: number): void => {
-    sidebarPixelWidthRef.current = panelWidth
-    // While expanded the toggle sits inline in the sidebar header; only the collapsed floating
-    // fallback needs explicit positioning.
-    if (sidebarStateRef.current !== 'collapsed') return
-    const toggle = sidebarToggleRef.current
-    if (toggle) toggle.style.left = `${Math.max(0, panelWidth - SIDEBAR_TOGGLE_RIGHT_INSET)}px`
-  }, [])
+  const previewOpen = previewPort.state === 'open'
+  const syncSidebarTogglePosition = useCallback(
+    (panelWidth: number): void => {
+      sidebarPixelWidthRef.current = panelWidth
+      if (panelWidth > SIDEBAR_PANEL_MIN_WIDTH_PX / 2) {
+        persistSidebarWidthPx(
+          typeof window === 'undefined' ? undefined : window.localStorage,
+          panelWidth,
+          {
+            viewportWidth: typeof window === 'undefined' ? 1280 : window.innerWidth,
+            previewOpen
+          }
+        )
+      }
+      // While expanded the toggle sits inline in the sidebar header; only the collapsed floating
+      // fallback needs explicit positioning.
+      if (sidebarStateRef.current !== 'collapsed') return
+      const toggle = sidebarToggleRef.current
+      if (toggle) toggle.style.left = `${Math.max(0, panelWidth - SIDEBAR_TOGGLE_RIGHT_INSET)}px`
+    },
+    [previewOpen]
+  )
 
   const sidebar = useAnimatedResizablePanel({
     panelState: sidebarState,
-    defaultOpenSize: SIDEBAR_PANEL_DEFAULT_SIZE,
-    minOpenSize: SIDEBAR_PANEL_MIN_OPEN_SIZE,
+    defaultOpenSize: initialSidebarWidthPx,
+    minOpenSize: SIDEBAR_PANEL_MIN_WIDTH_PX,
+    sizeUnit: 'px',
     onPanelStateChange: setSidebarState,
     onPixelWidthChange: syncSidebarTogglePosition,
     collapseFocusTargetRef: sidebarToggleRef
   })
 
   const [initialPreviewDefaultSize] = useState(() =>
-    previewPort.state === 'collapsed' ? PANEL_COLLAPSED_SIZE_CSS : PREVIEW_PANEL_DEFAULT_SIZE_CSS
+    previewPort.state === 'collapsed' ? '0px' : `${PREVIEW_PANEL_DEFAULT_WIDTH_PX}px`
   )
   const preview = useAnimatedResizablePanel({
     enabled: !isMobile,
     panelState: previewPort.state,
-    defaultOpenSize: PREVIEW_PANEL_DEFAULT_SIZE,
-    minOpenSize: PREVIEW_PANEL_MIN_OPEN_SIZE,
+    defaultOpenSize: PREVIEW_PANEL_DEFAULT_WIDTH_PX,
+    minOpenSize: PREVIEW_PANEL_MIN_WIDTH_PX,
+    sizeUnit: 'px',
     requestVersion: previewPort.openRequestVersion,
     onPanelStateChange: previewPort.syncState,
     collapseFocusTargetRef: previewToggleRef
@@ -445,7 +491,7 @@ const useWorkspacePanelLayout = (
     sidebar: {
       ...sidebar,
       state: sidebarState,
-      defaultSize: SIDEBAR_PANEL_DEFAULT_SIZE_CSS,
+      defaultSize: sidebarDefaultSizeCss,
       toggle: toggleSidebar,
       toggleRef: sidebarToggleRef,
       toggleButton: (
@@ -455,7 +501,7 @@ const useWorkspacePanelLayout = (
           data-testid="workspace-sidebar-toggle"
           className="absolute top-0 z-40 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-transparent text-action-panel-toggle shadow-none hover:bg-surface-control-hover"
           style={{
-            left: `calc(${SIDEBAR_PANEL_DEFAULT_SIZE_CSS} - ${SIDEBAR_TOGGLE_RIGHT_INSET}px)`
+            left: `${Math.max(0, initialSidebarWidthPx - SIDEBAR_TOGGLE_RIGHT_INSET)}px`
           }}
           aria-label={
             sidebarState === 'collapsed' ? t('Expand sidebar panel') : t('Collapse sidebar panel')
@@ -598,7 +644,11 @@ const WorkspacePanelLayout = ({
                 panelRef={sidebar.panelRef}
                 defaultSize={sidebar.defaultSize}
                 minSize={sidebar.minSize}
-                className={sidebar.state === 'collapsed' ? undefined : 'min-w-[220px]'}
+                maxSize={`${SIDEBAR_PANEL_MAX_WIDTH_PX}px`}
+                groupResizeBehavior="preserve-pixel-size"
+                className={
+                  sidebar.state === 'collapsed' ? undefined : 'min-w-[220px] max-w-[320px]'
+                }
                 collapsible
                 collapsedSize="0%"
                 onResize={(panelSize, _panelId, previousPanelSize) =>
@@ -623,11 +673,17 @@ const WorkspacePanelLayout = ({
             </>
           ) : null}
 
-          {renderConversation({
-            isPreviewPanelCollapsed: preview.state === 'collapsed',
-            togglePreviewPanel: preview.toggle,
-            openMobileSidebar: mobileSidebar.open
-          })}
+          <ResizablePanel
+            id="center-panel"
+            minSize={`${CHAT_PANEL_MIN_WIDTH_PX}px`}
+            className="min-h-0 min-w-0"
+          >
+            {renderConversation({
+              isPreviewPanelCollapsed: preview.state === 'collapsed',
+              togglePreviewPanel: preview.toggle,
+              openMobileSidebar: mobileSidebar.open
+            })}
+          </ResizablePanel>
 
           {!isMobile ? (
             <>
@@ -644,9 +700,11 @@ const WorkspacePanelLayout = ({
           ) : null}
           <PreviewPanel
             isMobile={isMobile}
+            collapsed={preview.state === 'collapsed'}
             panelRef={preview.panelRef}
             defaultSize={preview.defaultSize}
             minSize={preview.minSize}
+            maxSize={`${PREVIEW_PANEL_MAX_WIDTH_PX}px`}
             onResize={preview.onResize}
             restoredPlanResponder={restoredPlanResponder}
             {...previewAnnotations}

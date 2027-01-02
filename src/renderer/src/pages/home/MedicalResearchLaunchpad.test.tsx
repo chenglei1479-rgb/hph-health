@@ -64,6 +64,19 @@ it('shows three primary entries in order and keeps the research-step entries beh
     expect(host.querySelector('[data-testid="delete-local-copies"]')).toBeNull()
     expect(host.querySelector('[data-testid="delete-device-patient-data"]')).toBeNull()
     expect(host.querySelector('[data-testid="open-fictional-sample"]')).not.toBeNull()
+    const seniorHeading = host.querySelector('[data-testid="home-senior-heading"]')
+    const seniorEntries = host.querySelector('[data-testid="home-senior-entries"]')
+    const sample = host.querySelector('[data-testid="open-fictional-sample"]')
+    expect(seniorHeading?.textContent).toBe('Review and collaboration')
+    expect(seniorHeading?.className).toContain('text-xs')
+    expect(seniorEntries?.previousElementSibling).toBe(seniorHeading)
+    expect(
+      Boolean(
+        seniorEntries &&
+        sample &&
+        seniorEntries.compareDocumentPosition(sample) & Node.DOCUMENT_POSITION_FOLLOWING
+      )
+    ).toBe(true)
     expect(host.querySelector('[data-testid="research-entry-novelty"]')).toBeNull()
     const toggle = host.querySelector<HTMLButtonElement>('[data-testid="start-from-step"]')
     expect(toggle?.getAttribute('aria-expanded')).toBe('false')

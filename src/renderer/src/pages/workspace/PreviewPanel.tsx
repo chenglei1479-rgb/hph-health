@@ -46,9 +46,11 @@ import { requestComposerFocus } from './composer-focus-events'
 type PreviewPanelProps = PreviewInteractionPort & {
   children?: React.ReactNode
   isMobile?: boolean
+  collapsed?: boolean
   panelRef: React.Ref<PanelImperativeHandle>
   defaultSize: string
   minSize: string
+  maxSize?: string
   onResize: (panelSize: PanelSize, previousPanelSize: PanelSize | undefined) => void
   restoredPlanResponder?: RestoredPlanResponder
   onPdfContextError?: (message: string | null) => void
@@ -1079,9 +1081,11 @@ const PreviewPanelSurface = ({
 const PreviewPanel = ({
   children,
   isMobile = false,
+  collapsed = false,
   panelRef,
   defaultSize,
   minSize,
+  maxSize,
   onResize,
   restoredPlanResponder,
   onPdfContextError,
@@ -1104,9 +1108,9 @@ const PreviewPanel = ({
       panelRef={panelRef}
       defaultSize={defaultSize}
       minSize={isMobile ? '0%' : minSize}
-      maxSize={isMobile ? '0%' : undefined}
+      maxSize={isMobile ? '0%' : maxSize}
       disabled={isMobile}
-      className={isMobile ? undefined : 'min-w-[320px]'}
+      className={isMobile || collapsed ? undefined : 'min-w-[320px]'}
       collapsible
       collapsedSize="0%"
       onResize={handleResize}

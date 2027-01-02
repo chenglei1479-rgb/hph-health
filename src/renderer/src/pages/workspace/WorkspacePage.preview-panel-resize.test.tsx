@@ -21,7 +21,7 @@ import {
 
 const workspacePageHarness = vi.hoisted(() => ({
   isMobile: false,
-  sidebarSize: 16,
+  sidebarSize: 256,
   sidebarPanelDefaultSize: undefined as string | undefined,
   sidebarPanelMinSize: undefined as string | undefined,
   sidebarOnResize: undefined as
@@ -37,7 +37,7 @@ const workspacePageHarness = vi.hoisted(() => ({
     expand: vi.fn(),
     getSize: vi.fn(() => ({
       asPercentage: workspacePageHarness.sidebarSize,
-      inPixels: workspacePageHarness.sidebarSize * 10
+      inPixels: workspacePageHarness.sidebarSize
     })),
     isCollapsed: vi.fn(() => false),
     resize: vi.fn((size: number | string) => {
@@ -55,7 +55,7 @@ const workspacePageHarness = vi.hoisted(() => ({
     expand: vi.fn(),
     getSize: vi.fn(() => ({
       asPercentage: workspacePageHarness.previewSize,
-      inPixels: workspacePageHarness.previewSize * 10
+      inPixels: workspacePageHarness.previewSize
     })),
     isCollapsed: vi.fn(() => true),
     resize: vi.fn((size: number | string) => {
@@ -290,7 +290,8 @@ describe('WorkspacePage preview panel resize sync', () => {
     previewLeaveGuards.clear()
     useNavigationStore.setState({ view: 'home', activeProjectId: undefined })
     useSessionStore.setState(createInitialSessionState())
-    workspacePageHarness.sidebarSize = 16
+    window.localStorage.removeItem('open-science.workspace.sidebar-width-px')
+    workspacePageHarness.sidebarSize = 256
     workspacePageHarness.sidebarPanelDefaultSize = undefined
     workspacePageHarness.sidebarPanelMinSize = undefined
     workspacePageHarness.sidebarOnResize = undefined
@@ -566,9 +567,9 @@ describe('WorkspacePage preview panel resize sync', () => {
     // The floating fallback mounts at the last known open position until resize events track it.
     const toggleButton = getSidebarToggle()
     expect(toggleButton.getAttribute('aria-expanded')).toBe('false')
-    expect(toggleButton.style.left).toBe('calc(16% - 38px)')
+    expect(toggleButton.style.left).toBe('218px')
     expect(motionHarness.animate).toHaveBeenCalledWith(
-      16,
+      256,
       0,
       expect.objectContaining({
         duration: 0.22,
@@ -598,7 +599,7 @@ describe('WorkspacePage preview panel resize sync', () => {
     await act(async () => {
       closeAnimationOptions?.onComplete?.()
     })
-    expect(workspacePageHarness.sidebarPanelHandle.resize).toHaveBeenCalledWith('0%')
+    expect(workspacePageHarness.sidebarPanelHandle.resize).toHaveBeenCalledWith('0px')
 
     await act(async () => {
       toggleButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -607,7 +608,7 @@ describe('WorkspacePage preview panel resize sync', () => {
     expect(getSidebarToggle().getAttribute('aria-expanded')).toBe('true')
     expect(motionHarness.animate).toHaveBeenLastCalledWith(
       0,
-      16,
+      256,
       expect.objectContaining({
         duration: 0.22,
         ease: [0.22, 1, 0.36, 1],
@@ -647,7 +648,7 @@ describe('WorkspacePage preview panel resize sync', () => {
     await renderPage(false)
 
     expect(container.querySelector('[data-testid="workspace-preview-toggle"]')).toBeNull()
-    expect(workspacePageHarness.previewPanelDefaultSize).toBe('0%')
+    expect(workspacePageHarness.previewPanelDefaultSize).toBe('0px')
     expect(usePreviewWorkbenchStore.getState().panelState).toBe('collapsed')
   })
 
@@ -893,17 +894,17 @@ describe('WorkspacePage preview panel resize sync', () => {
   })
 
   it('syncs the initial collapsed preview size without running a close animation', async () => {
-    workspacePageHarness.previewSize = 40
+    workspacePageHarness.previewSize = 360
 
     await renderPage()
 
-    expect(workspacePageHarness.previewPanelDefaultSize).toBe('0%')
-    expect(workspacePageHarness.previewPanelHandle.resize).toHaveBeenCalledWith('0%')
+    expect(workspacePageHarness.previewPanelDefaultSize).toBe('0px')
+    expect(workspacePageHarness.previewPanelHandle.resize).toHaveBeenCalledWith('0px')
     expect(motionHarness.animate).not.toHaveBeenCalled()
   })
 
   it('retries once when the desktop panel layout is still registering', async () => {
-    workspacePageHarness.previewSize = 40
+    workspacePageHarness.previewSize = 360
     workspacePageHarness.previewPanelHandle.getSize = vi
       .fn()
       .mockImplementationOnce(() => {
@@ -911,13 +912,13 @@ describe('WorkspacePage preview panel resize sync', () => {
       })
       .mockImplementation(() => ({
         asPercentage: workspacePageHarness.previewSize,
-        inPixels: workspacePageHarness.previewSize * 10
+        inPixels: workspacePageHarness.previewSize
       }))
 
     await renderPage()
 
     expect(workspacePageHarness.previewPanelHandle.getSize).toHaveBeenCalledTimes(2)
-    expect(workspacePageHarness.previewPanelHandle.resize).toHaveBeenCalledWith('0%')
+    expect(workspacePageHarness.previewPanelHandle.resize).toHaveBeenCalledWith('0px')
   })
 
   it('uses a navigation drawer and bottom preview sheet on mobile', async () => {
@@ -1072,7 +1073,7 @@ describe('WorkspacePage preview panel resize sync', () => {
     expect(usePreviewWorkbenchStore.getState().panelState).toBe('open')
     expect(motionHarness.animate).toHaveBeenLastCalledWith(
       0,
-      35,
+      350,
       expect.objectContaining({ onUpdate: expect.any(Function) })
     )
   })
@@ -1104,7 +1105,7 @@ describe('WorkspacePage preview panel resize sync', () => {
     expect(usePreviewWorkbenchStore.getState().panelState).toBe('collapsed')
   })
 
-  it('animates explicit preview open requests through panel percentage resize', async () => {
+  it('animates explicit preview open requests through panel pixel resize', async () => {
     await renderPage()
 
     const toggleButton = getPreviewToggle()
@@ -1114,7 +1115,7 @@ describe('WorkspacePage preview panel resize sync', () => {
 
     expect(motionHarness.animate).toHaveBeenCalledWith(
       0,
-      40,
+      360,
       expect.objectContaining({
         duration: 0.22,
         ease: [0.22, 1, 0.36, 1],
@@ -1126,10 +1127,10 @@ describe('WorkspacePage preview panel resize sync', () => {
       { onUpdate?: (value: number) => void; onComplete?: () => void } | undefined
 
     await act(async () => {
-      animationOptions?.onUpdate?.(24)
+      animationOptions?.onUpdate?.(240)
     })
 
-    expect(workspacePageHarness.previewPanelHandle.resize).toHaveBeenCalledWith('24%')
+    expect(workspacePageHarness.previewPanelHandle.resize).toHaveBeenCalledWith('240px')
   })
 
   it('does not resize a detached preview panel during an in-flight animation', async () => {
@@ -1148,7 +1149,7 @@ describe('WorkspacePage preview panel resize sync', () => {
     }
 
     await act(async () => {
-      animationOptions?.onUpdate?.(24)
+      animationOptions?.onUpdate?.(240)
       animationOptions?.onComplete?.()
     })
 
@@ -1158,14 +1159,14 @@ describe('WorkspacePage preview panel resize sync', () => {
   it('temporarily relaxes the preview min size while programmatic animation runs', async () => {
     await renderPage()
 
-    expect(workspacePageHarness.previewPanelMinSize).toBe('30%')
+    expect(workspacePageHarness.previewPanelMinSize).toBe('320px')
 
     const toggleButton = getPreviewToggle()
     await act(async () => {
       toggleButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
 
-    expect(workspacePageHarness.previewPanelMinSize).toBe('0%')
+    expect(workspacePageHarness.previewPanelMinSize).toBe('0px')
 
     const animationOptions = motionHarness.animate.mock.calls.at(-1)?.[2] as
       { onUpdate?: (value: number) => void; onComplete?: () => void } | undefined
@@ -1174,22 +1175,23 @@ describe('WorkspacePage preview panel resize sync', () => {
       animationOptions?.onComplete?.()
     })
 
-    expect(workspacePageHarness.previewPanelMinSize).toBe('30%')
+    expect(workspacePageHarness.previewPanelMinSize).toBe('320px')
   })
 
   // Open sidebar keeps enough room for its navigation content while remaining collapsible.
-  it('keeps the open sidebar min size at sixteen percent', async () => {
+  it('keeps the open sidebar min size at 220px and clamps a restored 908px width', async () => {
+    window.localStorage.setItem('open-science.workspace.sidebar-width-px', '908')
     await renderPage()
 
-    expect(workspacePageHarness.sidebarPanelDefaultSize).toBe('16%')
-    expect(workspacePageHarness.sidebarPanelMinSize).toBe('16%')
+    expect(workspacePageHarness.sidebarPanelDefaultSize).toBe('320px')
+    expect(workspacePageHarness.sidebarPanelMinSize).toBe('220px')
 
     const toggleButton = getSidebarToggle()
     await act(async () => {
       toggleButton.dispatchEvent(new MouseEvent('click', { bubbles: true }))
     })
 
-    expect(workspacePageHarness.sidebarPanelMinSize).toBe('0%')
+    expect(workspacePageHarness.sidebarPanelMinSize).toBe('0px')
 
     const animationOptions = motionHarness.animate.mock.calls.at(-1)?.[2] as
       { onUpdate?: (value: number) => void; onComplete?: () => void } | undefined
@@ -1198,7 +1200,7 @@ describe('WorkspacePage preview panel resize sync', () => {
       animationOptions?.onComplete?.()
     })
 
-    expect(workspacePageHarness.sidebarPanelMinSize).toBe('16%')
+    expect(workspacePageHarness.sidebarPanelMinSize).toBe('220px')
   })
 
   it('keeps the sidebar open when an expand animation reports a near-zero resize', async () => {
@@ -1316,6 +1318,6 @@ describe('WorkspacePage preview panel resize sync', () => {
     })
 
     expect(motionHarness.animate).not.toHaveBeenCalled()
-    expect(workspacePageHarness.sidebarPanelHandle.resize).toHaveBeenCalledWith('0%')
+    expect(workspacePageHarness.sidebarPanelHandle.resize).toHaveBeenCalledWith('0px')
   })
 })

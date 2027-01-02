@@ -1776,7 +1776,11 @@ const WorkspacePage = ({
               togglePreviewPanel: togglePreviewPanelFromLayout,
               openMobileSidebar
             }) => (
-              <div className="flex min-h-0 min-w-[360px] flex-1 flex-col">
+              <div
+                className={`flex min-h-0 min-w-[360px] flex-1 flex-col ${
+                  isPreviewPanelCollapsed ? 'md:pb-36' : ''
+                }`}
+              >
                 <ScientificStatusPanel projectId={scopedProjectId} />
                 <NoProviderNotice className="mx-4 mb-2 mt-3" />
                 <ConversationPanel

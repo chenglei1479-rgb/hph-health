@@ -312,6 +312,9 @@ const MedicalResearchLaunchpad = ({
             </Popover>
           </p>
         </div>
+        <p data-testid="home-senior-heading" className={homeMutedClassName}>
+          {t('Review and collaboration')}
+        </p>
         <div
           data-testid="home-senior-entries"
           className="grid w-full min-w-0 grid-cols-1 gap-1 md:grid-cols-2"

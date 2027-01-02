@@ -139,7 +139,10 @@ export const VariableDefinitionEntry = (): React.JSX.Element => {
   }
 
   return (
-    <div className="pointer-events-none fixed bottom-14 right-3 z-40">
+    <div
+      data-testid="variable-definition-dock"
+      className="pointer-events-none fixed bottom-28 right-3 z-40"
+    >
       <button
         type="button"
         className="pointer-events-auto rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground shadow-sm"
